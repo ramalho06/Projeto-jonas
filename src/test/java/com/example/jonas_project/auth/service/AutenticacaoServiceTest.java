@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -31,17 +32,20 @@ import static org.mockito.Mockito.when;
 class AutenticacaoServiceTest {
     private final SegurancaConfig config = new SegurancaConfig();
     private final SecretKey chave = config.chaveJwt("segredo-de-teste-com-mais-de-32-bytes!!");
-    private final JwtDecoder decoder = config.jwtDecoder(chave);
     private final PasswordEncoder passwordEncoder = config.passwordEncoder();
 
     private final Map<String, Usuario> banco = new HashMap<>();
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
+    private final JwtDecoder decoder = config.jwtDecoder(chave, usuarios);
     private final AutenticacaoService service =
             new AutenticacaoService(usuarios, passwordEncoder, config.jwtEncoder(chave));
 
     AutenticacaoServiceTest() {
         when(usuarios.existsByEmail(anyString())).thenAnswer(i -> banco.containsKey(i.<String>getArgument(0)));
         when(usuarios.findByEmail(anyString())).thenAnswer(i -> Optional.ofNullable(banco.get(i.<String>getArgument(0))));
+        when(usuarios.findById(any())).thenAnswer(i -> banco.values().stream()
+                .filter(usuario -> usuario.getId().equals(i.getArgument(0)))
+                .findFirst());
         when(usuarios.saveAndFlush(any())).thenAnswer(i -> {
             Usuario u = i.getArgument(0);
             ReflectionTestUtils.setField(u, "id", (long) banco.size() + 1);
@@ -97,6 +101,19 @@ class AutenticacaoServiceTest {
 
         banco.get("ana@example.com").desativar();
         assertNaoAutorizado("ana@example.com", "senha-forte");
+    }
+
+    @Test
+    void tokenEmitidoPerdeAValidadeAoDesativarContaOuMudarPerfil() {
+        Usuario usuario = service.cadastrar("Ana", "ana@example.com", "senha-forte");
+        String token = service.login(usuario.getEmail(), "senha-forte");
+
+        usuario.desativar();
+        assertThrows(JwtValidationException.class, () -> decoder.decode(token));
+
+        usuario.ativar();
+        ReflectionTestUtils.setField(usuario, "perfil", PerfilUsuario.FUNCIONARIO);
+        assertThrows(JwtValidationException.class, () -> decoder.decode(token));
     }
 
     private void assertNaoAutorizado(String email, String senha) {

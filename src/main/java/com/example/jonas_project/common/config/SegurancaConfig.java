@@ -1,6 +1,8 @@
 package com.example.jonas_project.common.config;
 
 import com.example.jonas_project.common.security.SessaoCookie;
+import com.example.jonas_project.common.security.ValidadorContaJwt;
+import com.example.jonas_project.usuario.repository.UsuarioRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -15,8 +17,10 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
@@ -97,8 +101,11 @@ public class SegurancaConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey chaveJwt) {
-        return NimbusJwtDecoder.withSecretKey(chaveJwt).build();
+    public JwtDecoder jwtDecoder(SecretKey chaveJwt, UsuarioRepository usuarios) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(chaveJwt).build();
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefault(), new ValidadorContaJwt(usuarios)));
+        return decoder;
     }
 
     @Bean
