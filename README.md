@@ -94,6 +94,8 @@ suíte. Para executar somente os testes do domínio no PowerShell, use
 
 ## Demonstrar o MVP
 
+O [documento de mudanças do MVP](docs/mudancas-mvp.md) descreve o fluxo, as regras de negócio e os 19 commits da entrega.
+
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
 O navegador mantém o login em um cookie por até uma hora, inclusive ao
