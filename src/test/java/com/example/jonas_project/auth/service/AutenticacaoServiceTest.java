@@ -1,5 +1,6 @@
 package com.example.jonas_project.auth.service;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
@@ -82,7 +83,7 @@ class AutenticacaoServiceTest {
 
     @Test
     void senhaCurtaEhRejeitada() {
-        assertThrows(IllegalArgumentException.class, () -> service.cadastrar("Ana", "ana@example.com", "curta"));
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "curta"));
     }
 
     @Test

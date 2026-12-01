@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.encomenda.enums.CanalOrigem;
 import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
@@ -176,7 +177,7 @@ public class Encomenda {
         Objects.requireNonNull(autor, "Informe quem aprovou a encomenda.");
         Objects.requireNonNull(quando);
         if (quando.isBefore(cadastradaEm)) {
-            throw new IllegalArgumentException("A aprovação não pode anteceder o cadastro.");
+            throw new DadosInvalidosException("A aprovação não pode anteceder o cadastro.");
         }
         definirPlanejamento(precoBruto, desconto, esforcoHoras, prazoPrometido, inicioPlanejadoEm, limiteAlteracao);
         aprovadaPor = autor;
@@ -211,7 +212,7 @@ public class Encomenda {
     public void aplicarAlteracao(SolicitacaoAlteracao solicitacao, Instant quando, BigDecimal totalPago) {
         exigirStatus(StatusEncomenda.APROVADA);
         if (!mesmaEncomenda(solicitacao.getEncomenda())) {
-            throw new IllegalArgumentException("A solicitação pertence a outra encomenda.");
+            throw new DadosInvalidosException("A solicitação pertence a outra encomenda.");
         }
         solicitacao.exigirAplicavel(quando);
         BigDecimal novoPreco = Objects.requireNonNullElse(solicitacao.getPrecoProposto(), precoTotal());
@@ -271,7 +272,7 @@ public class Encomenda {
 
     private void exigirItemDaEncomenda(ItemEncomenda item) {
         if (!mesmaEncomenda(item.getEncomenda())) {
-            throw new IllegalArgumentException("O item não pertence à encomenda.");
+            throw new DadosInvalidosException("O item não pertence à encomenda.");
         }
     }
 
@@ -286,7 +287,7 @@ public class Encomenda {
         exigirStatus(StatusEncomenda.APROVADA);
         Objects.requireNonNull(quando);
         if (quando.isBefore(aprovadaEm)) {
-            throw new IllegalArgumentException("Confira os materiais após a aprovação da encomenda.");
+            throw new DadosInvalidosException("Confira os materiais após a aprovação da encomenda.");
         }
         materiaisConferidosPor = Objects.requireNonNull(funcionario);
         materiaisConferidosEm = quando;
@@ -352,7 +353,7 @@ public class Encomenda {
         Objects.requireNonNull(quando, "Informe quando a encomenda foi cancelada.");
         if (quando.isBefore(cadastradaEm) || (aprovadaEm != null && quando.isBefore(aprovadaEm))
                 || solicitacoes.stream().anyMatch(solicitacao -> quando.isBefore(solicitacao.getSolicitadaEm()))) {
-            throw new IllegalArgumentException("A data do cancelamento antecede uma operação da encomenda.");
+            throw new DadosInvalidosException("A data do cancelamento antecede uma operação da encomenda.");
         }
         StatusEncomenda anterior = status;
         motivoCancelamento = texto(justificativa, "a justificativa do cancelamento");
@@ -391,10 +392,10 @@ public class Encomenda {
         Objects.requireNonNull(inicioPlanejadoEm, "Informe o início planejado.");
         Objects.requireNonNull(limiteAlteracao, "Informe o limite de alteração.");
         if (descontoValidado.compareTo(precoValidado) > 0) {
-            throw new IllegalArgumentException("O desconto não pode superar o preço bruto.");
+            throw new DadosInvalidosException("O desconto não pode superar o preço bruto.");
         }
         if (limiteAlteracao.isAfter(inicioPlanejadoEm)) {
-            throw new IllegalArgumentException("O limite de alteração não pode passar do início planejado.");
+            throw new DadosInvalidosException("O limite de alteração não pode passar do início planejado.");
         }
         this.precoBruto = precoValidado;
         this.desconto = descontoValidado;

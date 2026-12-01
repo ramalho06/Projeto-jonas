@@ -1,5 +1,6 @@
 package com.example.jonas_project.pagamento.entity;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.pagamento.enums.FormaPagamento;
 import com.example.jonas_project.usuario.entity.Usuario;
@@ -90,7 +91,7 @@ public class Pagamento {
         }
         Objects.requireNonNull(quando);
         if (quando.isBefore(recebidoEm)) {
-            throw new IllegalArgumentException("O estorno não pode anteceder o recebimento.");
+            throw new DadosInvalidosException("O estorno não pode anteceder o recebimento.");
         }
         Objects.requireNonNull(autor, "Informe quem registrou o estorno.");
         justificativaEstorno = texto(justificativa, "a justificativa do estorno");

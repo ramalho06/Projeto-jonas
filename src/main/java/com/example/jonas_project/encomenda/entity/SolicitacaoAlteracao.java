@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.encomenda.enums.CanalOrigem;
 import com.example.jonas_project.encomenda.enums.StatusEncomenda;
@@ -102,10 +103,10 @@ public class SolicitacaoAlteracao {
         this.solicitadaEm = Objects.requireNonNull(solicitadaEm);
         boolean alteraItem = quantidadeProposta != null || personalizacaoProposta != null;
         if ((item != null) != alteraItem) {
-            throw new IllegalArgumentException("Informe o item e a quantidade ou personalização proposta.");
+            throw new DadosInvalidosException("Informe o item e a quantidade ou personalização proposta.");
         }
         if (quantidadeProposta != null && quantidadeProposta <= 0) {
-            throw new IllegalArgumentException("A quantidade proposta deve ser positiva.");
+            throw new DadosInvalidosException("A quantidade proposta deve ser positiva.");
         }
 
         this.precoProposto = precoProposto == null ? null : decimalNaoNegativo(precoProposto, 2, "O preço proposto");
@@ -117,7 +118,7 @@ public class SolicitacaoAlteracao {
         boolean mudouPersonalizacao = this.personalizacaoProposta != null
                 && !this.personalizacaoProposta.equals(item.getPersonalizacao());
         if (!alteraCondicoesComerciais() && !mudouQuantidade && !mudouPersonalizacao) {
-            throw new IllegalArgumentException("Informe pelo menos uma alteração.");
+            throw new DadosInvalidosException("Informe pelo menos uma alteração.");
         }
     }
 

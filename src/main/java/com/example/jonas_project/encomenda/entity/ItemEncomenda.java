@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.material.entity.MaterialNecessario;
 import jakarta.persistence.CollectionTable;
@@ -53,7 +54,7 @@ public class ItemEncomenda {
     public ItemEncomenda(String tipoProduto, int quantidade, String personalizacao,
                          List<MaterialNecessario> materiais) {
         if (quantidade <= 0) {
-            throw new IllegalArgumentException("A quantidade do item deve ser positiva.");
+            throw new DadosInvalidosException("A quantidade do item deve ser positiva.");
         }
         this.tipoProduto = texto(tipoProduto, "o tipo do produto");
         this.quantidade = quantidade;

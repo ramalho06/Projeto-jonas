@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.encomenda.enums.CanalOrigem;
 import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
 import com.example.jonas_project.encomenda.enums.StatusEncomenda;
@@ -55,7 +56,7 @@ class EncomendaTest {
 
     @Test
     void rejeitaItemComQuantidadeInvalida() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(DadosInvalidosException.class,
                 () -> new ItemEncomenda("Caneca", 0, "Logotipo azul", List.of()));
     }
 
@@ -63,7 +64,7 @@ class EncomendaTest {
     void exigeJustificativaAntesDeReprovar() {
         Encomenda encomenda = novaEncomenda();
 
-        assertThrows(IllegalArgumentException.class, () -> encomenda.reprovar(" "));
+        assertThrows(DadosInvalidosException.class, () -> encomenda.reprovar(" "));
         assertEquals(StatusEncomenda.PENDENTE, encomenda.getStatus());
         assertNull(encomenda.getMotivoReprovacao());
     }
@@ -142,7 +143,7 @@ class EncomendaTest {
     void rejeitaLimiteDeAlteracaoPosteriorAoInicioPlanejado() {
         Encomenda encomenda = novaEncomenda();
 
-        assertThrows(IllegalArgumentException.class, () ->
+        assertThrows(DadosInvalidosException.class, () ->
                 encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, DUAS_HORAS, PRAZO,
                         INICIO_PLANEJADO, INICIO_PLANEJADO.plusSeconds(1), RESPONSAVEL, APROVACAO));
         assertEquals(StatusEncomenda.PENDENTE, encomenda.getStatus());
@@ -260,13 +261,13 @@ class EncomendaTest {
     @Test
     void casasDecimaisExcedentesSaoErrosDeValidacao() {
         Encomenda encomenda = novaEncomenda();
-        IllegalArgumentException preco = assertThrows(IllegalArgumentException.class, () ->
+        DadosInvalidosException preco = assertThrows(DadosInvalidosException.class, () ->
                 encomenda.aprovar(new BigDecimal("100.005"), BigDecimal.ZERO, DUAS_HORAS, PRAZO,
                         INICIO_PLANEJADO, LIMITE_ALTERACAO, RESPONSAVEL, APROVACAO));
         assertTrue(preco.getMessage().contains("preço bruto"));
 
         Material fita = new Material("Fita", "m");
-        IllegalArgumentException estoque = assertThrows(IllegalArgumentException.class,
+        DadosInvalidosException estoque = assertThrows(DadosInvalidosException.class,
                 () -> fita.registrarEntrada(new BigDecimal("0.0005"), RESPONSAVEL, ALTERACAO));
         assertTrue(estoque.getMessage().contains("quantidade de entrada"));
         fita.registrarEntrada(new BigDecimal("1.5000"), RESPONSAVEL, ALTERACAO);

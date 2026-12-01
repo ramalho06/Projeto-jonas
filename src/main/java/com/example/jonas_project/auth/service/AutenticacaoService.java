@@ -1,5 +1,6 @@
 package com.example.jonas_project.auth.service;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
@@ -41,7 +42,7 @@ public class AutenticacaoService {
     @Transactional
     public Usuario cadastrar(String nome, String email, String senha) {
         if (senha == null || senha.length() < TAMANHO_MINIMO_SENHA) {
-            throw new IllegalArgumentException("A senha deve ter pelo menos " + TAMANHO_MINIMO_SENHA + " caracteres.");
+            throw new DadosInvalidosException("A senha deve ter pelo menos " + TAMANHO_MINIMO_SENHA + " caracteres.");
         }
         if (usuarios.existsByEmail(normalizarEmail(email))) {
             throw emailJaCadastrado();
