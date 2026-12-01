@@ -33,8 +33,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalComPrecisao;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalNaoNegativo;
-import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalPositivo;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
 
 @Entity
@@ -386,9 +386,12 @@ public class Encomenda {
 
     private void definirPlanejamento(BigDecimal precoBruto, BigDecimal desconto, BigDecimal esforcoHoras,
                              LocalDate prazoPrometido, Instant inicioPlanejadoEm, Instant limiteAlteracao) {
-        BigDecimal precoValidado = decimalNaoNegativo(precoBruto, 2, "O preço bruto");
-        BigDecimal descontoValidado = decimalNaoNegativo(desconto, 2, "O desconto");
-        BigDecimal esforcoValidado = decimalPositivo(esforcoHoras, 2, "O esforço");
+        BigDecimal precoValidado = decimalComPrecisao(precoBruto, 15, 2, "O preço bruto");
+        BigDecimal descontoValidado = decimalComPrecisao(desconto, 15, 2, "O desconto");
+        BigDecimal esforcoValidado = decimalComPrecisao(esforcoHoras, 8, 2, "O esforço");
+        if (esforcoValidado.signum() == 0) {
+            throw new DadosInvalidosException("O esforço deve ser maior que zero.");
+        }
         Objects.requireNonNull(prazoPrometido, "Informe o prazo prometido.");
         Objects.requireNonNull(inicioPlanejadoEm, "Informe o início planejado.");
         Objects.requireNonNull(limiteAlteracao, "Informe o limite de alteração.");

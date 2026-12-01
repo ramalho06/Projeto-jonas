@@ -36,11 +36,23 @@ public final class ValidacaoDominio {
         if (valor.signum() < 0) {
             throw new DadosInvalidosException(campo + " deve ser maior ou igual a zero.");
         }
+        String mensagem = campo + " admite até " + escala + " casas decimais.";
         try {
+            if (valor.stripTrailingZeros().scale() > escala) {
+                throw new DadosInvalidosException(mensagem);
+            }
             return valor.setScale(escala, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException erro) {
-            throw new DadosInvalidosException(campo + " admite até " + escala + " casas decimais.", erro);
+            throw new DadosInvalidosException(mensagem, erro);
         }
+    }
+
+    public static BigDecimal decimalComPrecisao(BigDecimal valor, int precisao, int escala, String campo) {
+        int digitosInteiros = precisao - escala;
+        if (valor != null && valor.compareTo(BigDecimal.ONE.scaleByPowerOfTen(digitosInteiros)) >= 0) {
+            throw new DadosInvalidosException(campo + " admite até " + digitosInteiros + " dígitos antes da vírgula.");
+        }
+        return decimalNaoNegativo(valor, escala, campo);
     }
 
     public static BigDecimal decimalPositivo(BigDecimal valor, int escala, String campo) {

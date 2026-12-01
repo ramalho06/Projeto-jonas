@@ -21,7 +21,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalPositivo;
+import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalComPrecisao;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.obrigatorio;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
 
@@ -44,7 +44,7 @@ public class PagamentoService {
         Usuario autor = usuarios.findById(autorId).filter(Usuario::isAtivo)
                 .orElseThrow(() -> new AccessDeniedException("A conta não está ativa."));
         String chave = texto(requisicao.chaveOperacao(), "a chave da operação", 255);
-        BigDecimal valor = decimalPositivo(requisicao.valor(), 2, "O valor do recebimento");
+        BigDecimal valor = decimalComPrecisao(requisicao.valor(), 15, 2, "O valor do recebimento");
         FormaPagamento forma = obrigatorio(requisicao.forma(), "a forma de pagamento");
 
         Pagamento existente = pagamentos.findByEncomendaIdAndChaveOperacao(encomenda.getId(), chave).orElse(null);
