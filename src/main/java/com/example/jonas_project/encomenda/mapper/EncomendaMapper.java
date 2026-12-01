@@ -22,6 +22,7 @@ public final class EncomendaMapper {
                 encomenda.getPrazoPrometido(), encomenda.getInicioPlanejadoEm(), encomenda.getLimiteAlteracao(),
                 encomenda.getNumeroAlteracoes(), encomenda.getCienciaEm(), encomenda.getMateriaisConferidosEm(),
                 encomenda.getEntregueEm(), encomenda.getModalidadeEntrega(),
+                encomenda.getMotivoCancelamento(),
                 encomenda.getItens().stream().map(EncomendaMapper::paraItem).toList());
     }
 

@@ -118,6 +118,16 @@ public class EncomendaService {
         return EncomendaMapper.paraResponse(encomenda);
     }
 
+    @Transactional
+    public EncomendaResponse cancelar(String codigo, String justificativa, Long autorId) {
+        Encomenda encomenda = buscarParaAtualizar(codigo);
+        if (encomenda.getStatus() == StatusEncomenda.PENDENTE) {
+            throw new RegraNegocioException("A encomenda precisa ter sido aprovada para cancelar.");
+        }
+        encomenda.cancelar(buscarUsuarioAtivo(autorId), justificativa, Instant.now());
+        return EncomendaMapper.paraResponse(encomenda);
+    }
+
     private Encomenda buscarParaAtualizar(String codigo) {
         return encomendas.buscarParaAtualizar(codigo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda não encontrada."));

@@ -121,6 +121,10 @@ ou futuras, conforme o calendário de Fortaleza.
 4. Confirme a leitura da ficha e a conferência dos materiais. Inicie a produção e marque a encomenda como pronta.
 5. Registre um ou mais recebimentos até quitar o saldo. Registre a entrega ou a retirada.
 
+Para desistir de uma encomenda aprovada antes da entrega, abra **Cancelamento**
+na ficha e informe o motivo. O cancelamento encerra a encomenda e mantém os
+recebimentos registrados para consulta. Eventuais devoluções são tratadas à parte.
+
 ### Rotas para testar no Insomnia
 
 Depois de fazer login, copie o campo `token` da resposta e use **Bearer Token**
@@ -144,6 +148,7 @@ da encomenda no lugar de `{codigo}`.
 | POST | `/encomendas/{codigo}/pagamentos` | Registrar valor, forma e `chaveOperacao` |
 | GET | `/encomendas/{codigo}/pagamentos` | Consultar os pagamentos e o saldo |
 | PATCH | `/encomendas/{codigo}/entrega` | Registrar a entrega com a modalidade `ENTREGA` ou `RETIRADA` |
+| PATCH | `/encomendas/{codigo}/cancelamento` | Cancelar uma encomenda aprovada e ainda não entregue. Recebe `justificativa`. |
 
 Nas rotas internas, a API responde com `401` quando o JWT está ausente ou
 inválido e com `403` quando o perfil é `CLIENTE`. Ao repetir um lançamento

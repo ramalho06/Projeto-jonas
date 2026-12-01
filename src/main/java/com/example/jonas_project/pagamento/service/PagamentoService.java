@@ -3,6 +3,7 @@ package com.example.jonas_project.pagamento.service;
 import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
 import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.encomenda.entity.Encomenda;
+import com.example.jonas_project.encomenda.enums.StatusEncomenda;
 import com.example.jonas_project.encomenda.repository.EncomendaRepository;
 import com.example.jonas_project.pagamento.dto.PagamentoResponse;
 import com.example.jonas_project.pagamento.dto.RegistrarPagamentoRequest;
@@ -71,7 +72,8 @@ public class PagamentoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda não encontrada."));
         List<Pagamento> registros = pagamentos.findByEncomendaIdOrderById(encomenda.getId());
         BigDecimal totalPago = somarPagamentos(registros);
-        BigDecimal saldo = encomenda.precoTotal() == null ? null : encomenda.precoTotal().subtract(totalPago);
+        BigDecimal saldo = encomenda.precoTotal() == null || encomenda.getStatus() == StatusEncomenda.CANCELADA
+                ? null : encomenda.precoTotal().subtract(totalPago);
         return new ResumoPagamentosResponse(totalPago, saldo, registros.stream().map(PagamentoMapper::paraResponse).toList());
     }
 

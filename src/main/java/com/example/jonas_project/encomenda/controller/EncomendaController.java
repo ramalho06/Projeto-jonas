@@ -2,6 +2,7 @@ package com.example.jonas_project.encomenda.controller;
 
 import com.example.jonas_project.common.security.CheckProfile;
 import com.example.jonas_project.encomenda.dto.AprovarEncomendaRequest;
+import com.example.jonas_project.encomenda.dto.CancelarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.ConfirmarPreparoRequest;
 import com.example.jonas_project.encomenda.dto.CriarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.EncomendaResponse;
@@ -77,5 +78,11 @@ public class EncomendaController {
     public EncomendaResponse registrarEntrega(@PathVariable String codigo, @RequestBody RegistrarEntregaRequest requisicao,
                                                 @AuthenticationPrincipal Jwt jwt) {
         return encomendas.registrarEntrega(codigo, requisicao.modalidade(), Long.valueOf(jwt.getSubject()));
+    }
+
+    @PatchMapping("/{codigo}/cancelamento")
+    public EncomendaResponse cancelar(@PathVariable String codigo, @RequestBody CancelarEncomendaRequest requisicao,
+                                      @AuthenticationPrincipal Jwt jwt) {
+        return encomendas.cancelar(codigo, requisicao.justificativa(), Long.valueOf(jwt.getSubject()));
     }
 }

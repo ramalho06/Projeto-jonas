@@ -92,7 +92,7 @@ function voltarAoLogin() {
     for (const id of ['ficha-dados', 'ficha-itens', 'lista-encomendas', 'lista-clientes', 'pagamentos-lista']) {
         elemento(id).replaceChildren();
     }
-    for (const id of ['login', 'criar-cliente', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega']) {
+    for (const id of ['login', 'criar-cliente', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
         elemento(id).reset();
     }
     reiniciarEncomenda();
@@ -199,7 +199,7 @@ async function abrirFicha(codigo, focarFicha = false) {
     const [encomenda, pagamentos] = await Promise.all([api(caminho), api(caminho + '/pagamentos')]);
     if (ordem !== requisicaoFicha) return;
     if (fichaAtual?.codigo !== codigo) {
-        for (const id of ['aprovar', 'preparo', 'registrar-pagamento', 'entrega']) elemento(id).reset();
+        for (const id of ['aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) elemento(id).reset();
         chavePagamento = undefined;
     }
     fichaAtual = encomenda;
@@ -224,28 +224,29 @@ function mostrarFicha(encomenda, pagamentos) {
         dados.push(['Modalidade', encomenda.modalidadeEntrega === 'RETIRADA' ? 'Retirada' : 'Entrega'],
             ['Entrega registrada em', dataLocal.format(new Date(encomenda.entregueEm))]);
     }
+    if (encomenda.motivoCancelamento) dados.push(['Motivo do cancelamento', encomenda.motivoCancelamento]);
     mostrarDados('ficha-dados', dados);
     elemento('ficha-itens').replaceChildren(...encomenda.itens.map((item) =>
         criarElemento('li', item.quantidade + ' × ' + item.tipoProduto + ' — ' + item.personalizacao)));
 
     const status = encomenda.status;
     const preparada = encomenda.cienciaEm && encomenda.materiaisConferidosEm;
-    const podeReceber = ['APROVADA', 'EM_PRODUCAO', 'PRONTA'].includes(status);
+    const emAndamento = ['APROVADA', 'EM_PRODUCAO', 'PRONTA'].includes(status);
     elemento('aprovar').hidden = status !== 'PENDENTE';
     elemento('preparo').hidden = status !== 'APROVADA' || preparada;
     elemento('producao').hidden = status !== 'APROVADA' || !preparada;
     elemento('pronta').hidden = status !== 'EM_PRODUCAO';
     elemento('financeiro').hidden = encomenda.precoTotal == null;
-    elemento('registrar-pagamento').hidden = !podeReceber || pagamentos.saldoEmAberto <= 0;
+    elemento('registrar-pagamento').hidden = !emAndamento || pagamentos.saldoEmAberto <= 0;
+    elemento('cancelamento').hidden = !emAndamento;
     elemento('entrega').hidden = status !== 'PRONTA';
     elemento('entrega-pendente').hidden = pagamentos.saldoEmAberto === 0;
     elemento('entrega').querySelector('button').disabled = pagamentos.saldoEmAberto !== 0;
 
     if (encomenda.precoTotal != null) {
-        mostrarDados('pagamentos-dados', [
-            ['Total pago', moeda.format(pagamentos.totalPago)],
-            ['Saldo em aberto', moeda.format(pagamentos.saldoEmAberto)]
-        ]);
+        const totais = [['Total pago', moeda.format(pagamentos.totalPago)]];
+        if (pagamentos.saldoEmAberto != null) totais.push(['Saldo em aberto', moeda.format(pagamentos.saldoEmAberto)]);
+        mostrarDados('pagamentos-dados', totais);
         elemento('pagamentos-lista').replaceChildren(...pagamentos.pagamentos.map((pagamento) =>
             criarElemento('li', moeda.format(pagamento.valor) + ' · ' + formas[pagamento.forma]
                 + (pagamento.estornadoEm ? ' · Estornado' : ''))));
@@ -341,6 +342,10 @@ aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {
 aoEnviar('producao', async () => atualizarEncomenda('producao', 'PATCH', undefined, 'Produção iniciada.'));
 aoEnviar('pronta', async () => atualizarEncomenda('pronta', 'PATCH', undefined, 'Encomenda pronta.'));
 aoEnviar('entrega', async (dados) => atualizarEncomenda('entrega', 'PATCH', dados, 'Entrega registrada.'));
+aoEnviar('cancelamento', async (dados, formulario) => {
+    await atualizarEncomenda('cancelamento', 'PATCH', dados, 'Encomenda cancelada.');
+    formulario.reset();
+});
 
 aoEnviar('registrar-pagamento', async (dados, formulario) => {
     const valor = Number(dados.valor);
