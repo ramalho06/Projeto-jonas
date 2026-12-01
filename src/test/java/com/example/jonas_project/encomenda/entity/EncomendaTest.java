@@ -151,6 +151,17 @@ class EncomendaTest {
     }
 
     @Test
+    void rejeitaInicioPlanejadoDepoisDoPrazoPrometido() {
+        Encomenda encomenda = novaEncomenda();
+
+        DadosInvalidosException erro = assertThrows(DadosInvalidosException.class,
+                () -> encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, PRAZO,
+                        PRAZO.plusDays(1), LIMITE_ALTERACAO, RESPONSAVEL, APROVACAO));
+        assertTrue(erro.getMessage().contains("prazo prometido"));
+        assertEquals(StatusEncomenda.PENDENTE, encomenda.getStatus());
+    }
+
+    @Test
     void cadastroAceitaHojeERejeitaDataSolicitadaNoPassado() {
         LocalDate hoje = LocalDate.of(2026, 11, 12);
         Cliente cliente = new Cliente("Ana", "ana@example.com");

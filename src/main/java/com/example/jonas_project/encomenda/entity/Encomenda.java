@@ -405,6 +405,9 @@ public class Encomenda {
         exigirDataAtualOuFutura(prazoPrometido, hoje, "O prazo prometido");
         exigirDataAtualOuFutura(inicioPlanejadoEm, hoje, "A data do início planejado");
         exigirDataAtualOuFutura(limiteAlteracao, hoje, "O limite de alteração");
+        if (inicioPlanejadoEm.isAfter(prazoPrometido)) {
+            throw new DadosInvalidosException("O início planejado não pode passar do prazo prometido.");
+        }
         if (limiteAlteracao.isAfter(inicioPlanejadoEm)) {
             throw new DadosInvalidosException("O limite de alteração não pode passar da data do início planejado.");
         }
