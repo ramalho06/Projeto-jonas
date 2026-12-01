@@ -154,8 +154,9 @@ public class Encomenda {
         this.cliente = Objects.requireNonNull(cliente, "Informe o cliente da encomenda.");
         this.responsavel = Objects.requireNonNull(responsavel, "Informe o responsável pela encomenda.");
         this.canalOrigem = Objects.requireNonNull(canalOrigem, "Informe o canal de origem.");
-        this.dataSolicitada = Objects.requireNonNull(dataSolicitada, "Informe a data solicitada.");
         this.cadastradaEm = Objects.requireNonNull(cadastradaEm, "Informe o instante do cadastro.");
+        this.dataSolicitada = Objects.requireNonNull(dataSolicitada, "Informe a data solicitada.");
+        exigirDataAtualOuFutura(dataSolicitada, dataDaOperacao(cadastradaEm), "A data solicitada");
         adicionarItem(primeiroItem);
     }
 
@@ -179,7 +180,7 @@ public class Encomenda {
         if (quando.isBefore(cadastradaEm)) {
             throw new DadosInvalidosException("A aprovação não pode anteceder o cadastro.");
         }
-        definirPlanejamento(precoBruto, desconto, prazoPrometido, inicioPlanejadoEm, limiteAlteracao);
+        definirPlanejamento(precoBruto, desconto, prazoPrometido, inicioPlanejadoEm, limiteAlteracao, quando);
         aprovadaPor = autor;
         aprovadaEm = quando;
         status = StatusEncomenda.APROVADA;
@@ -200,6 +201,9 @@ public class Encomenda {
         if (quando.isBefore(aprovadaEm) || passouDoLimiteDeAlteracao(quando)) {
             throw new RegraNegocioException("A solicitação está fora do prazo de alteração.");
         }
+        if (prazoProposto != null) {
+            exigirDataAtualOuFutura(prazoProposto, dataDaOperacao(quando), "O prazo proposto");
+        }
         if (item != null) {
             exigirItemDaEncomenda(item);
         }
@@ -215,6 +219,10 @@ public class Encomenda {
             throw new DadosInvalidosException("A solicitação pertence a outra encomenda.");
         }
         solicitacao.exigirAplicavel(quando);
+        LocalDate prazoProposto = solicitacao.getPrazoProposto();
+        if (prazoProposto != null && prazoProposto.isBefore(dataDaOperacao(quando))) {
+            throw new RegraNegocioException("O prazo proposto já passou.");
+        }
         BigDecimal novoPreco = Objects.requireNonNullElse(solicitacao.getPrecoProposto(), precoTotal());
         if (novoPreco.compareTo(decimalNaoNegativo(totalPago, 2, "O total pago")) < 0) {
             throw new RegraNegocioException("Concilie os recebimentos antes de aplicar o novo preço.");
@@ -223,7 +231,7 @@ public class Encomenda {
         ItemEncomenda item = solicitacao.getItem();
         String antes = descreverAlteracao(item);
         precoBruto = novoPreco.add(desconto);
-        prazoPrometido = Objects.requireNonNullElse(solicitacao.getPrazoProposto(), prazoPrometido);
+        prazoPrometido = Objects.requireNonNullElse(prazoProposto, prazoPrometido);
         if (item != null) {
             item.aplicarAlteracao(solicitacao.getQuantidadeProposta(), solicitacao.getPersonalizacaoProposta());
         }
@@ -384,7 +392,7 @@ public class Encomenda {
     }
 
     private void definirPlanejamento(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido,
-                                     Instant inicioPlanejadoEm, LocalDate limiteAlteracao) {
+                                     Instant inicioPlanejadoEm, LocalDate limiteAlteracao, Instant quando) {
         BigDecimal precoValidado = decimalComPrecisao(precoBruto, 15, 2, "O preço bruto");
         BigDecimal descontoValidado = decimalComPrecisao(desconto, 15, 2, "O desconto");
         Objects.requireNonNull(prazoPrometido, "Informe o prazo prometido.");
@@ -393,7 +401,12 @@ public class Encomenda {
         if (descontoValidado.compareTo(precoValidado) > 0) {
             throw new DadosInvalidosException("O desconto não pode superar o preço bruto.");
         }
-        if (limiteAlteracao.isAfter(dataDaOperacao(inicioPlanejadoEm))) {
+        LocalDate hoje = dataDaOperacao(quando);
+        LocalDate dataInicio = dataDaOperacao(inicioPlanejadoEm);
+        exigirDataAtualOuFutura(prazoPrometido, hoje, "O prazo prometido");
+        exigirDataAtualOuFutura(dataInicio, hoje, "A data do início planejado");
+        exigirDataAtualOuFutura(limiteAlteracao, hoje, "O limite de alteração");
+        if (limiteAlteracao.isAfter(dataInicio)) {
             throw new DadosInvalidosException("O limite de alteração não pode passar da data do início planejado.");
         }
         this.precoBruto = precoValidado;
@@ -409,6 +422,12 @@ public class Encomenda {
 
     private static LocalDate dataDaOperacao(Instant quando) {
         return LocalDate.ofInstant(quando, FUSO_DA_OPERACAO);
+    }
+
+    private static void exigirDataAtualOuFutura(LocalDate data, LocalDate hoje, String campo) {
+        if (data.isBefore(hoje)) {
+            throw new DadosInvalidosException(campo + " deve ser hoje ou uma data futura.");
+        }
     }
 
     private void exigirStatus(StatusEncomenda esperado) {

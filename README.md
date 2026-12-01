@@ -112,6 +112,9 @@ WHERE email = 'demo@example.com' AND perfil = 'CLIENTE';
 
 Entre com essa conta para executar o roteiro.
 
+As datas informadas no cadastro e na aprovação da encomenda devem ser de hoje
+ou futuras, conforme o calendário de Fortaleza.
+
 1. Em **Clientes**, informe nome e contato e cadastre um cliente.
 2. Em **Encomendas**, selecione o cliente, informe o canal, a data solicitada e pelo menos um item.
 3. Na ficha, aprove a encomenda preenchendo preço e datas. O limite de alteração vale até o fim do dia informado, no horário de Fortaleza, enquanto a encomenda estiver aprovada. A data limite pode coincidir com a data do início planejado.

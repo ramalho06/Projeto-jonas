@@ -1,6 +1,9 @@
 const elemento = (id) => document.getElementById(id);
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const dataLocal = new Intl.DateTimeFormat('pt-BR');
+const calendarioOperacao = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Fortaleza', year: 'numeric', month: '2-digit', day: '2-digit'
+});
 const statusEncomenda = {
     PENDENTE: 'Pendente', APROVADA: 'Aprovada', REPROVADA: 'Reprovada',
     EM_PRODUCAO: 'Em produção', PRONTA: 'Pronta', ENTREGUE: 'Entregue', CANCELADA: 'Cancelada'
@@ -43,6 +46,8 @@ function aoEnviar(id, acao) {
     const formulario = elemento(id);
     formulario.addEventListener('submit', async (evento) => {
         evento.preventDefault();
+        atualizarDatasMinimas();
+        if (!formulario.reportValidity()) return;
         const botao = formulario.querySelector('[type="submit"]');
         if (botao.disabled) return;
         botao.disabled = true;
@@ -169,6 +174,13 @@ function reiniciarEncomenda() {
 
 function formatarData(data) {
     return data ? dataLocal.format(new Date(data + 'T12:00:00')) : '—';
+}
+
+function atualizarDatasMinimas() {
+    const hoje = calendarioOperacao.format(new Date());
+    for (const campo of document.querySelectorAll('input[type="date"], input[type="datetime-local"]')) {
+        campo.min = campo.type === 'date' ? hoje : hoje + 'T00:00';
+    }
 }
 
 function mostrarDados(id, pares) {
@@ -360,4 +372,6 @@ for (const botao of document.querySelectorAll('[data-pagina]')) {
     botao.addEventListener('click', () => ativarPagina(botao.dataset.pagina));
 }
 adicionarItem();
+atualizarDatasMinimas();
+document.addEventListener('focusin', atualizarDatasMinimas);
 restaurarSessao();

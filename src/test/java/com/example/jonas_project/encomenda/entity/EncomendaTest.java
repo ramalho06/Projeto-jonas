@@ -151,6 +151,48 @@ class EncomendaTest {
     }
 
     @Test
+    void cadastroAceitaHojeERejeitaDataSolicitadaNoPassado() {
+        LocalDate hoje = LocalDate.of(2026, 11, 12);
+        Cliente cliente = new Cliente("Ana", "ana@example.com");
+
+        assertThrows(DadosInvalidosException.class, () -> new Encomenda("ENC-001", cliente, RESPONSAVEL,
+                CanalOrigem.WHATSAPP, hoje.minusDays(1), CADASTRO, item("Nome em dourado")));
+
+        Encomenda encomenda = new Encomenda("ENC-002", cliente, RESPONSAVEL,
+                CanalOrigem.WHATSAPP, hoje, CADASTRO, item("Nome em dourado"));
+        assertEquals(hoje, encomenda.getDataSolicitada());
+    }
+
+    @Test
+    void aprovacaoAceitaHojeERejeitaQualquerDataNoPassado() {
+        Encomenda encomenda = novaEncomenda();
+        LocalDate hoje = LocalDate.of(2026, 11, 12);
+        LocalDate ontem = hoje.minusDays(1);
+        Instant inicioOntemNoHorarioLocal = Instant.parse("2026-11-12T02:59:59Z");
+        Instant inicioHojeNoHorarioLocal = inicioOntemNoHorarioLocal.plusSeconds(1);
+        BigDecimal preco = new BigDecimal("100");
+
+        assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(preco, BigDecimal.ZERO,
+                ontem, inicioHojeNoHorarioLocal, hoje, RESPONSAVEL, APROVACAO));
+        assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(preco, BigDecimal.ZERO,
+                hoje, inicioOntemNoHorarioLocal, hoje, RESPONSAVEL, APROVACAO));
+        assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(preco, BigDecimal.ZERO,
+                hoje, inicioHojeNoHorarioLocal, ontem, RESPONSAVEL, APROVACAO));
+        assertEquals(StatusEncomenda.PENDENTE, encomenda.getStatus());
+
+        encomenda.aprovar(preco, BigDecimal.ZERO, hoje, inicioHojeNoHorarioLocal, hoje, RESPONSAVEL, APROVACAO);
+        assertEquals(StatusEncomenda.APROVADA, encomenda.getStatus());
+    }
+
+    @Test
+    void solicitacaoRejeitaPrazoPropostoNoPassado() {
+        Encomenda encomenda = encomendaAprovada();
+
+        assertThrows(DadosInvalidosException.class, () -> encomenda.solicitarAlteracao(
+                RESPONSAVEL, CanalOrigem.TELEFONE, ALTERACAO, null, LocalDate.of(2026, 11, 11), null, null, null));
+    }
+
+    @Test
     void consomeMaterialReservadoSemDescontarDisponibilidadeDuasVezes() {
         Material material = new Material("Caixa", "un");
         material.registrarEntrada(new BigDecimal("10"), RESPONSAVEL, CADASTRO);
