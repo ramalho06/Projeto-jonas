@@ -190,8 +190,8 @@ function formatarData(data) {
 
 function atualizarDatasMinimas() {
     const hoje = calendarioOperacao.format(new Date());
-    for (const campo of document.querySelectorAll('input[type="date"], input[type="datetime-local"]')) {
-        campo.min = campo.type === 'date' ? hoje : hoje + 'T00:00';
+    for (const campo of document.querySelectorAll('input[type="date"]')) {
+        campo.min = hoje;
     }
 }
 
@@ -232,6 +232,7 @@ function mostrarFicha(encomenda, pagamentos) {
         ['Preço total', encomenda.precoTotal == null ? 'A definir' : moeda.format(encomenda.precoTotal)],
         ['Preparo', encomenda.cienciaEm && encomenda.materiaisConferidosEm ? 'Confirmado' : 'A confirmar']
     ];
+    if (encomenda.inicioPlanejadoEm) dados.push(['Início planejado', formatarData(encomenda.inicioPlanejadoEm)]);
     if (encomenda.entregueEm) {
         dados.push(['Modalidade', encomenda.modalidadeEntrega === 'RETIRADA' ? 'Retirada' : 'Entrega'],
             ['Entrega registrada em', dataLocal.format(new Date(encomenda.entregueEm))]);
@@ -345,7 +346,7 @@ aoEnviar('criar-encomenda', async (dados) => {
 
 aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
     precoBruto: Number(dados.precoBruto), desconto: Number(dados.desconto),
-    prazoPrometido: dados.prazoPrometido, inicioPlanejadoEm: new Date(dados.inicioPlanejadoEm).toISOString(),
+    prazoPrometido: dados.prazoPrometido, inicioPlanejadoEm: dados.inicioPlanejadoEm,
     limiteAlteracao: dados.limiteAlteracao
 }, 'Encomenda aprovada.'));
 aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {

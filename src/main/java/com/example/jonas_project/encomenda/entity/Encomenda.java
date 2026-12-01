@@ -88,7 +88,7 @@ public class Encomenda {
     private LocalDate prazoPrometido;
 
     @Column(name = "inicio_planejado_em")
-    private Instant inicioPlanejadoEm;
+    private LocalDate inicioPlanejadoEm;
 
     @Column(name = "limite_alteracao")
     private LocalDate limiteAlteracao;
@@ -173,7 +173,7 @@ public class Encomenda {
     }
 
     public void aprovar(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido,
-                        Instant inicioPlanejadoEm, LocalDate limiteAlteracao, Usuario autor, Instant quando) {
+                        LocalDate inicioPlanejadoEm, LocalDate limiteAlteracao, Usuario autor, Instant quando) {
         exigirStatus(StatusEncomenda.PENDENTE);
         Objects.requireNonNull(autor, "Informe quem aprovou a encomenda.");
         Objects.requireNonNull(quando);
@@ -392,7 +392,7 @@ public class Encomenda {
     }
 
     private void definirPlanejamento(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido,
-                                     Instant inicioPlanejadoEm, LocalDate limiteAlteracao, Instant quando) {
+                                     LocalDate inicioPlanejadoEm, LocalDate limiteAlteracao, Instant quando) {
         BigDecimal precoValidado = decimalComPrecisao(precoBruto, 15, 2, "O preço bruto");
         BigDecimal descontoValidado = decimalComPrecisao(desconto, 15, 2, "O desconto");
         Objects.requireNonNull(prazoPrometido, "Informe o prazo prometido.");
@@ -402,11 +402,10 @@ public class Encomenda {
             throw new DadosInvalidosException("O desconto não pode superar o preço bruto.");
         }
         LocalDate hoje = dataDaOperacao(quando);
-        LocalDate dataInicio = dataDaOperacao(inicioPlanejadoEm);
         exigirDataAtualOuFutura(prazoPrometido, hoje, "O prazo prometido");
-        exigirDataAtualOuFutura(dataInicio, hoje, "A data do início planejado");
+        exigirDataAtualOuFutura(inicioPlanejadoEm, hoje, "A data do início planejado");
         exigirDataAtualOuFutura(limiteAlteracao, hoje, "O limite de alteração");
-        if (limiteAlteracao.isAfter(dataInicio)) {
+        if (limiteAlteracao.isAfter(inicioPlanejadoEm)) {
             throw new DadosInvalidosException("O limite de alteração não pode passar da data do início planejado.");
         }
         this.precoBruto = precoValidado;
@@ -491,7 +490,7 @@ public class Encomenda {
         return prazoPrometido;
     }
 
-    public Instant getInicioPlanejadoEm() {
+    public LocalDate getInicioPlanejadoEm() {
         return inicioPlanejadoEm;
     }
 

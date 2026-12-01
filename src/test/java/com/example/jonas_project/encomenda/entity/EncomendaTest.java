@@ -31,7 +31,7 @@ class EncomendaTest {
     private static final Instant APROVACAO = CADASTRO.plusSeconds(60);
     private static final Instant ALTERACAO = APROVACAO.plusSeconds(60);
     private static final LocalDate PRAZO = LocalDate.of(2026, 11, 30);
-    private static final Instant INICIO_PLANEJADO = Instant.parse("2026-11-25T12:00:00Z");
+    private static final LocalDate INICIO_PLANEJADO = LocalDate.of(2026, 11, 25);
     private static final LocalDate LIMITE_ALTERACAO = LocalDate.of(2026, 11, 24);
     private static final Usuario RESPONSAVEL = new Usuario("Rita", "rita@example.com", "hash-de-teste",
             PerfilUsuario.ADMINISTRADOR);
@@ -168,19 +168,18 @@ class EncomendaTest {
         Encomenda encomenda = novaEncomenda();
         LocalDate hoje = LocalDate.of(2026, 11, 12);
         LocalDate ontem = hoje.minusDays(1);
-        Instant inicioOntemNoHorarioLocal = Instant.parse("2026-11-12T02:59:59Z");
-        Instant inicioHojeNoHorarioLocal = inicioOntemNoHorarioLocal.plusSeconds(1);
+        Instant aprovacaoNoFimDoDia = Instant.parse("2026-11-13T02:59:59Z");
         BigDecimal preco = new BigDecimal("100");
 
         assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(preco, BigDecimal.ZERO,
-                ontem, inicioHojeNoHorarioLocal, hoje, RESPONSAVEL, APROVACAO));
+                ontem, hoje, hoje, RESPONSAVEL, aprovacaoNoFimDoDia));
         assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(preco, BigDecimal.ZERO,
-                hoje, inicioOntemNoHorarioLocal, hoje, RESPONSAVEL, APROVACAO));
+                hoje, ontem, hoje, RESPONSAVEL, aprovacaoNoFimDoDia));
         assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(preco, BigDecimal.ZERO,
-                hoje, inicioHojeNoHorarioLocal, ontem, RESPONSAVEL, APROVACAO));
+                hoje, hoje, ontem, RESPONSAVEL, aprovacaoNoFimDoDia));
         assertEquals(StatusEncomenda.PENDENTE, encomenda.getStatus());
 
-        encomenda.aprovar(preco, BigDecimal.ZERO, hoje, inicioHojeNoHorarioLocal, hoje, RESPONSAVEL, APROVACAO);
+        encomenda.aprovar(preco, BigDecimal.ZERO, hoje, hoje, hoje, RESPONSAVEL, aprovacaoNoFimDoDia);
         assertEquals(StatusEncomenda.APROVADA, encomenda.getStatus());
     }
 
@@ -286,7 +285,7 @@ class EncomendaTest {
     @Test
     void limitePodeCoincidirComADataLocalDoInicioPlanejado() {
         Encomenda encomenda = novaEncomenda();
-        Instant inicioPlanejado = Instant.parse("2026-11-25T02:00:00Z");
+        LocalDate inicioPlanejado = LIMITE_ALTERACAO;
 
         assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(new BigDecimal("100"),
                 BigDecimal.ZERO, PRAZO, inicioPlanejado, LIMITE_ALTERACAO.plusDays(1), RESPONSAVEL, APROVACAO));

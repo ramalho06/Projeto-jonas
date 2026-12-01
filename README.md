@@ -141,7 +141,7 @@ da encomenda no lugar de `{codigo}`.
 | POST | `/encomendas` | Cadastrar uma encomenda com itens |
 | GET | `/encomendas` | Listar encomendas |
 | GET | `/encomendas/{codigo}` | Consultar a ficha |
-| PATCH | `/encomendas/{codigo}/aprovacao` | Aprovar preço e planejamento. Envie `limiteAlteracao` como data no formato `AAAA-MM-DD`. |
+| PATCH | `/encomendas/{codigo}/aprovacao` | Aprovar preço e planejamento. Envie `prazoPrometido`, `inicioPlanejadoEm` e `limiteAlteracao` no formato `AAAA-MM-DD`. |
 | PATCH | `/encomendas/{codigo}/preparo` | Confirmar a revisão em `alteracoesConsultadas` e a conferência de materiais |
 | PATCH | `/encomendas/{codigo}/producao` | Iniciar a produção |
 | PATCH | `/encomendas/{codigo}/pronta` | Marcar como pronta |

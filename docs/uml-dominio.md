@@ -23,7 +23,7 @@ classDiagram
         -BigDecimal precoBruto
         -BigDecimal desconto
         -LocalDate prazoPrometido
-        -Instant inicioPlanejadoEm
+        -LocalDate inicioPlanejadoEm
         -LocalDate limiteAlteracao
         -Usuario aprovadaPor
         -Instant aprovadaEm
@@ -42,7 +42,7 @@ classDiagram
         -long revisao
         +adicionarItem(ItemEncomenda item) void
         +alterarItem(ItemEncomenda item, ItemEncomenda novosDados) void
-        +aprovar(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido, Instant inicioPlanejadoEm, LocalDate limiteAlteracao, Usuario autor, Instant quando) void
+        +aprovar(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido, LocalDate inicioPlanejadoEm, LocalDate limiteAlteracao, Usuario autor, Instant quando) void
         +reprovar(String justificativa) void
         +solicitarAlteracao(Usuario autor, CanalOrigem canal, Instant quando, BigDecimal precoProposto, LocalDate prazoProposto, ItemEncomenda item, Integer quantidadeProposta, String personalizacaoProposta) SolicitacaoAlteracao
         +aplicarAlteracao(SolicitacaoAlteracao solicitacao, Instant quando, BigDecimal totalPago) void
