@@ -81,14 +81,10 @@ function ativarPagina(pagina) {
 }
 
 function voltarAoLogin() {
-    fichaAtual = undefined;
-    chavePagamento = undefined;
-    requisicaoFicha++;
+    fecharFicha();
     elemento('painel').hidden = true;
     elemento('sair').hidden = true;
     elemento('acesso').hidden = false;
-    elemento('ficha-vazia').hidden = false;
-    elemento('ficha-conteudo').hidden = true;
     for (const id of ['ficha-dados', 'ficha-itens', 'lista-encomendas', 'lista-clientes', 'pagamentos-lista']) {
         elemento(id).replaceChildren();
     }
@@ -126,11 +122,16 @@ function mostrarEncomendas(encomendas) {
         const botao = criarElemento('button', '', 'registro');
         botao.type = 'button';
         botao.dataset.codigo = encomenda.codigo;
+        botao.setAttribute('aria-controls', 'ficha-conteudo');
         botao.setAttribute('aria-label', encomenda.cliente + ', ' + statusEncomenda[encomenda.status] + ', ' + encomenda.codigo);
         botao.append(criarElemento('strong', encomenda.cliente),
             criarElemento('small', statusEncomenda[encomenda.status] + ' · ' + formatarData(encomenda.dataSolicitada)));
         botao.addEventListener('click', async () => {
             comunicar('');
+            if (fichaAtual?.codigo === encomenda.codigo) {
+                fecharFicha();
+                return;
+            }
             try {
                 await abrirFicha(encomenda.codigo, true);
             } catch (erro) {
@@ -144,8 +145,19 @@ function mostrarEncomendas(encomendas) {
 
 function destacarFicha() {
     for (const botao of elemento('lista-encomendas').querySelectorAll('button')) {
-        botao.setAttribute('aria-current', String(botao.dataset.codigo === fichaAtual?.codigo));
+        const aberta = String(botao.dataset.codigo === fichaAtual?.codigo);
+        botao.setAttribute('aria-current', aberta);
+        botao.setAttribute('aria-expanded', aberta);
     }
+}
+
+function fecharFicha() {
+    fichaAtual = undefined;
+    chavePagamento = undefined;
+    requisicaoFicha++;
+    elemento('ficha-vazia').hidden = false;
+    elemento('ficha-conteudo').hidden = true;
+    destacarFicha();
 }
 
 function adicionarItem() {
