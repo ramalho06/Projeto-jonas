@@ -226,7 +226,11 @@ async function abrirFicha(codigo, focarFicha = false) {
     const caminho = '/encomendas/' + encodeURIComponent(codigo);
     const [encomenda, pagamentos] = await Promise.all([api(caminho), api(caminho + '/pagamentos')]);
     if (ordem !== requisicaoFicha) return;
-    if (fichaAtual?.codigo !== codigo) {
+    apresentarFicha(encomenda, pagamentos, focarFicha);
+}
+
+function apresentarFicha(encomenda, pagamentos, focarFicha) {
+    if (fichaAtual?.codigo !== encomenda.codigo) {
         for (const id of ['aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) elemento(id).reset();
         chavePagamento = undefined;
     }
@@ -355,10 +359,11 @@ aoEnviar('criar-encomenda', async (dados) => {
         dataSolicitada: dados.dataSolicitada, itens
     });
     reiniciarEncomenda();
+    requisicaoFicha++;
     elemento('filtro-status').value = '';
+    mostrarEncomendas([encomenda, ...encomendasCadastradas]);
     ativarPagina('encomendas');
-    await abrirFicha(encomenda.codigo, true);
-    mostrarEncomendas(await api('/encomendas'));
+    apresentarFicha(encomenda, { totalPago: 0, saldoEmAberto: null, pagamentos: [] }, true);
     comunicar('Encomenda cadastrada.');
 });
 
