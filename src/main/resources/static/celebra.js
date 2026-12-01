@@ -319,9 +319,9 @@ aoEnviar('criar-encomenda', async (dados) => {
 });
 
 aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
-    precoBruto: Number(dados.precoBruto), desconto: Number(dados.desconto), esforcoHoras: Number(dados.esforcoHoras),
+    precoBruto: Number(dados.precoBruto), desconto: Number(dados.desconto),
     prazoPrometido: dados.prazoPrometido, inicioPlanejadoEm: new Date(dados.inicioPlanejadoEm).toISOString(),
-    limiteAlteracao: new Date(dados.limiteAlteracao).toISOString()
+    limiteAlteracao: dados.limiteAlteracao
 }, 'Encomenda aprovada.'));
 aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {
     alteracoesConsultadas: fichaAtual.numeroAlteracoes

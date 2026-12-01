@@ -32,8 +32,7 @@ class EncomendaTest {
     private static final Instant ALTERACAO = APROVACAO.plusSeconds(60);
     private static final LocalDate PRAZO = LocalDate.of(2026, 11, 30);
     private static final Instant INICIO_PLANEJADO = Instant.parse("2026-11-25T12:00:00Z");
-    private static final Instant LIMITE_ALTERACAO = Instant.parse("2026-11-24T12:00:00Z");
-    private static final BigDecimal DUAS_HORAS = new BigDecimal("2.00");
+    private static final LocalDate LIMITE_ALTERACAO = LocalDate.of(2026, 11, 24);
     private static final Usuario RESPONSAVEL = new Usuario("Rita", "rita@example.com", "hash-de-teste",
             PerfilUsuario.ADMINISTRADOR);
 
@@ -145,8 +144,8 @@ class EncomendaTest {
         Encomenda encomenda = novaEncomenda();
 
         assertThrows(DadosInvalidosException.class, () ->
-                encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, DUAS_HORAS, PRAZO,
-                        INICIO_PLANEJADO, INICIO_PLANEJADO.plusSeconds(1), RESPONSAVEL, APROVACAO));
+                encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, PRAZO,
+                        INICIO_PLANEJADO, LocalDate.of(2026, 11, 26), RESPONSAVEL, APROVACAO));
         assertEquals(StatusEncomenda.PENDENTE, encomenda.getStatus());
         assertNull(encomenda.getAprovadaEm());
     }
@@ -233,11 +232,26 @@ class EncomendaTest {
         encomenda.conferirMateriais(RESPONSAVEL, ALTERACAO);
         encomenda.confirmarCiencia(0, RESPONSAVEL, ALTERACAO);
 
-        assertThrows(RegraNegocioException.class, () -> encomenda.iniciarProducao(LIMITE_ALTERACAO));
+        Instant inicioDoDiaSeguinte = Instant.parse("2026-11-25T03:00:00Z");
+        assertThrows(RegraNegocioException.class,
+                () -> encomenda.iniciarProducao(inicioDoDiaSeguinte.minusSeconds(1)));
         assertTrue(encomenda.getHistorico().isEmpty());
-        encomenda.iniciarProducao(LIMITE_ALTERACAO.plusSeconds(1));
+        encomenda.iniciarProducao(inicioDoDiaSeguinte);
         assertEquals(StatusSolicitacaoAlteracao.EXPIRADA, solicitacao.getStatus());
         assertEquals(TipoEventoEncomenda.ALTERACAO_EXPIRADA, encomenda.getHistorico().getFirst().getOperacao());
+    }
+
+    @Test
+    void limitePodeCoincidirComADataLocalDoInicioPlanejado() {
+        Encomenda encomenda = novaEncomenda();
+        Instant inicioPlanejado = Instant.parse("2026-11-25T02:00:00Z");
+
+        assertThrows(DadosInvalidosException.class, () -> encomenda.aprovar(new BigDecimal("100"),
+                BigDecimal.ZERO, PRAZO, inicioPlanejado, LIMITE_ALTERACAO.plusDays(1), RESPONSAVEL, APROVACAO));
+
+        encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, PRAZO,
+                inicioPlanejado, LIMITE_ALTERACAO, RESPONSAVEL, APROVACAO);
+        assertEquals(LIMITE_ALTERACAO, encomenda.getLimiteAlteracao());
     }
 
     @Test
@@ -263,7 +277,7 @@ class EncomendaTest {
     void casasDecimaisExcedentesSaoErrosDeValidacao() {
         Encomenda encomenda = novaEncomenda();
         DadosInvalidosException preco = assertThrows(DadosInvalidosException.class, () ->
-                encomenda.aprovar(new BigDecimal("100.005"), BigDecimal.ZERO, DUAS_HORAS, PRAZO,
+                encomenda.aprovar(new BigDecimal("100.005"), BigDecimal.ZERO, PRAZO,
                         INICIO_PLANEJADO, LIMITE_ALTERACAO, RESPONSAVEL, APROVACAO));
         assertTrue(preco.getMessage().contains("preço bruto"));
 
@@ -277,7 +291,7 @@ class EncomendaTest {
 
     private Encomenda encomendaAprovada() {
         Encomenda encomenda = novaEncomenda();
-        encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, DUAS_HORAS, PRAZO,
+        encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, PRAZO,
                 INICIO_PLANEJADO, LIMITE_ALTERACAO, RESPONSAVEL, APROVACAO);
         return encomenda;
     }

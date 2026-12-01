@@ -75,7 +75,7 @@ public class EncomendaService {
     @Transactional
     public EncomendaResponse aprovar(String codigo, AprovarEncomendaRequest requisicao, Long autorId) {
         Encomenda encomenda = buscarParaAtualizar(codigo);
-        encomenda.aprovar(requisicao.precoBruto(), requisicao.desconto(), requisicao.esforcoHoras(),
+        encomenda.aprovar(requisicao.precoBruto(), requisicao.desconto(),
                 obrigatorio(requisicao.prazoPrometido(), "o prazo prometido"),
                 obrigatorio(requisicao.inicioPlanejadoEm(), "o início planejado"),
                 obrigatorio(requisicao.limiteAlteracao(), "o limite para alterações"),

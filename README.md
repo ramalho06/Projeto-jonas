@@ -114,7 +114,7 @@ Entre com essa conta para executar o roteiro.
 
 1. Em **Clientes**, informe nome e contato e cadastre um cliente.
 2. Em **Encomendas**, selecione o cliente, informe o canal, a data solicitada e pelo menos um item.
-3. Na ficha, aprove a encomenda preenchendo preço, horas e datas. O limite de alteração deve ser igual ou anterior ao início planejado.
+3. Na ficha, aprove a encomenda preenchendo preço e datas. O limite de alteração vale até o fim do dia informado, no horário de Fortaleza, enquanto a encomenda estiver aprovada. A data limite pode coincidir com a data do início planejado.
 4. Confirme a leitura da ficha e a conferência dos materiais. Inicie a produção e marque a encomenda como pronta.
 5. Registre um ou mais recebimentos até quitar o saldo. Registre a entrega ou a retirada.
 
@@ -134,7 +134,7 @@ da encomenda no lugar de `{codigo}`.
 | POST | `/encomendas` | Cadastrar uma encomenda com itens |
 | GET | `/encomendas` | Listar encomendas |
 | GET | `/encomendas/{codigo}` | Consultar a ficha |
-| PATCH | `/encomendas/{codigo}/aprovacao` | Aprovar preço e planejamento |
+| PATCH | `/encomendas/{codigo}/aprovacao` | Aprovar preço e planejamento. Envie `limiteAlteracao` como data no formato `AAAA-MM-DD`. |
 | PATCH | `/encomendas/{codigo}/preparo` | Confirmar a revisão em `alteracoesConsultadas` e a conferência de materiais |
 | PATCH | `/encomendas/{codigo}/producao` | Iniciar a produção |
 | PATCH | `/encomendas/{codigo}/pronta` | Marcar como pronta |

@@ -152,7 +152,7 @@ public class SolicitacaoAlteracao {
         Objects.requireNonNull(quando);
         if (!estaEmAberto() || quando.isBefore(solicitadaEm)
                 || (alteracoesNaSolicitacao == encomenda.getNumeroAlteracoes()
-                && !quando.isAfter(encomenda.getLimiteAlteracao()))) {
+                && !encomenda.passouDoLimiteDeAlteracao(quando))) {
             throw new RegraNegocioException("A solicitação ainda não pode expirar.");
         }
         StatusSolicitacaoAlteracao anterior = status;
@@ -167,7 +167,7 @@ public class SolicitacaoAlteracao {
     boolean bloqueiaProducaoEm(Instant quando) {
         return estaEmAberto() && (quando.isBefore(solicitadaEm)
                 || (alteracoesNaSolicitacao == encomenda.getNumeroAlteracoes()
-                && !quando.isAfter(encomenda.getLimiteAlteracao())));
+                && !encomenda.passouDoLimiteDeAlteracao(quando)));
     }
 
     public boolean estaEmAberto() {
@@ -209,7 +209,7 @@ public class SolicitacaoAlteracao {
     }
 
     private void exigirPrazo(Instant quando) {
-        if (quando.isAfter(encomenda.getLimiteAlteracao())) {
+        if (encomenda.passouDoLimiteDeAlteracao(quando)) {
             throw new RegraNegocioException("O limite para alterações foi atingido.");
         }
     }

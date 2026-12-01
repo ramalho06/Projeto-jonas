@@ -4,7 +4,7 @@ Plano individual de 14 dias com prioridade para o backend Spring Boot. Usa os RF
 
 ## Ajustes de escopo
 
-- O RF04 passa a cobrir aprovação com prazo prometido, início planejado e esforço estimado. O RN01 de capacidade diária sai do escopo. A equipe avalia a agenda manualmente.
+- O RF04 passa a cobrir aprovação com prazo prometido, início planejado e data limite para alterações. O RN01 de capacidade diária sai do escopo. A equipe avalia a agenda manualmente.
 - O RF09 de notificações sai do escopo. A consulta dos acontecimentos fica no histórico do pedido, conforme a visibilidade de cada perfil.
 - O RF11 mantém os recebimentos, inclusive parciais, e o saldo em aberto. O cadastro de parcelas futuras e seus vencimentos sai do escopo.
 
@@ -41,7 +41,7 @@ Plano individual de 14 dias com prioridade para o backend Spring Boot. Usa os RF
 **Dia 1 · RN02–RN08**
 
 - [ ] Registrar as decisões validadas e as hipóteses ainda pendentes sobre início da produção, prazo para solicitação e expiração, ciência da especificação, sinal, entrega e exceções.
-- [ ] Confirmar como serão registrados o esforço em horas, a concordância do cliente, as correções de pagamento e as perdas no cancelamento.
+- [ ] Confirmar como serão registradas a concordância do cliente, as correções de pagamento e as perdas no cancelamento.
 - [ ] Combinar a matriz de permissões e quais dados o cliente pode ver. Confirmar se fotos ou artes são necessárias à fabricação.
 - [ ] Combinar os campos e estados compartilhados de pedido, solicitação, pagamento, material e reserva de estoque, além do fuso para interpretar prazos operacionais.
 
@@ -73,11 +73,11 @@ Plano individual de 14 dias com prioridade para o backend Spring Boot. Usa os RF
 
 **Dia 4 · RF04 revisado · Depende de 02 e 04**
 
-- [ ] Registrar o prazo prometido, o início planejado, o esforço estimado e o limite para alterações.
-- [ ] Exigir preço e planejamento válido para aprovar. O limite de alteração pode ir até o início planejado da produção.
+- [ ] Registrar o prazo prometido, o início planejado e a data limite para alterações.
+- [ ] Exigir preço e planejamento válido para aprovar. O último dia para alterações pode coincidir com a data do início planejado da produção.
 - [ ] Expor a aprovação na API e testar as validações e o registro da especificação aprovada.
 
-**Aceite.** Um pedido com preço e planejamento válidos é aprovado. Um limite de alteração posterior ao início planejado impede a aprovação.
+**Aceite.** Um pedido com preço e planejamento válidos é aprovado. Uma data limite de alteração posterior à data do início planejado impede a aprovação.
 
 ## 06 Controlar status e impedimentos da produção
 
