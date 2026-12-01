@@ -76,6 +76,30 @@ public class EncomendaService {
         return EncomendaMapper.paraResponse(encomenda);
     }
 
+    @Transactional
+    public EncomendaResponse confirmarPreparo(String codigo, Integer alteracoesConsultadas, Long autorId) {
+        Encomenda encomenda = buscarParaAtualizar(codigo);
+        Usuario autor = buscarUsuarioAtivo(autorId);
+        Instant agora = Instant.now();
+        encomenda.confirmarCiencia(obrigatorio(alteracoesConsultadas, "o número de alterações consultadas"), autor, agora);
+        encomenda.conferirMateriais(autor, agora);
+        return EncomendaMapper.paraResponse(encomenda);
+    }
+
+    @Transactional
+    public EncomendaResponse iniciarProducao(String codigo) {
+        Encomenda encomenda = buscarParaAtualizar(codigo);
+        encomenda.iniciarProducao(Instant.now());
+        return EncomendaMapper.paraResponse(encomenda);
+    }
+
+    @Transactional
+    public EncomendaResponse marcarPronta(String codigo) {
+        Encomenda encomenda = buscarParaAtualizar(codigo);
+        encomenda.marcarPronta();
+        return EncomendaMapper.paraResponse(encomenda);
+    }
+
     private Encomenda buscarParaAtualizar(String codigo) {
         return encomendas.buscarParaAtualizar(codigo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda não encontrada."));

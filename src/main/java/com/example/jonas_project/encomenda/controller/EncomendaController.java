@@ -2,6 +2,7 @@ package com.example.jonas_project.encomenda.controller;
 
 import com.example.jonas_project.common.security.CheckProfile;
 import com.example.jonas_project.encomenda.dto.AprovarEncomendaRequest;
+import com.example.jonas_project.encomenda.dto.ConfirmarPreparoRequest;
 import com.example.jonas_project.encomenda.dto.CriarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.EncomendaResponse;
 import com.example.jonas_project.encomenda.dto.EncomendaResumoResponse;
@@ -53,5 +54,21 @@ public class EncomendaController {
     public EncomendaResponse aprovar(@PathVariable String codigo, @RequestBody AprovarEncomendaRequest requisicao,
                                       @AuthenticationPrincipal Jwt jwt) {
         return encomendas.aprovar(codigo, requisicao, Long.valueOf(jwt.getSubject()));
+    }
+
+    @PatchMapping("/{codigo}/preparo")
+    public EncomendaResponse confirmarPreparo(@PathVariable String codigo, @RequestBody ConfirmarPreparoRequest requisicao,
+                                               @AuthenticationPrincipal Jwt jwt) {
+        return encomendas.confirmarPreparo(codigo, requisicao.alteracoesConsultadas(), Long.valueOf(jwt.getSubject()));
+    }
+
+    @PatchMapping("/{codigo}/producao")
+    public EncomendaResponse iniciarProducao(@PathVariable String codigo) {
+        return encomendas.iniciarProducao(codigo);
+    }
+
+    @PatchMapping("/{codigo}/pronta")
+    public EncomendaResponse marcarPronta(@PathVariable String codigo) {
+        return encomendas.marcarPronta(codigo);
     }
 }
