@@ -7,6 +7,14 @@ public final class ValidacaoDominio {
     private ValidacaoDominio() {
     }
 
+    public static String texto(String valor, String campo, int limite) {
+        String resultado = texto(valor, campo);
+        if (resultado.length() > limite) {
+            throw new DadosInvalidosException("O campo " + campo + " aceita até " + limite + " caracteres.");
+        }
+        return resultado;
+    }
+
     public static String texto(String valor, String campo) {
         if (valor == null || valor.isBlank()) {
             throw new DadosInvalidosException("Informe " + campo + ".");
