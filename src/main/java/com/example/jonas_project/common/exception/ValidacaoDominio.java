@@ -10,7 +10,7 @@ public final class ValidacaoDominio {
     public static String texto(String valor, String campo, int limite) {
         String resultado = texto(valor, campo);
         if (resultado.length() > limite) {
-            throw new DadosInvalidosException("O campo " + campo + " aceita até " + limite + " caracteres.");
+            throw new DadosInvalidosException("Informe " + campo + " com até " + limite + " caracteres.");
         }
         return resultado;
     }
@@ -20,6 +20,13 @@ public final class ValidacaoDominio {
             throw new DadosInvalidosException("Informe " + campo + ".");
         }
         return valor.strip();
+    }
+
+    public static <T> T obrigatorio(T valor, String campo) {
+        if (valor == null) {
+            throw new DadosInvalidosException("Informe " + campo + ".");
+        }
+        return valor;
     }
 
     public static BigDecimal decimalNaoNegativo(BigDecimal valor, int escala, String campo) {
