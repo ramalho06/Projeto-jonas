@@ -5,6 +5,7 @@ import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
 import com.example.jonas_project.common.config.SegurancaConfig;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -78,7 +79,9 @@ class AutenticacaoServiceTest {
     @Test
     void cadastroSimultaneoQueViolaUniqueDoBancoRetornaConflito() {
         // os dois pedidos passaram pelo existsByEmail; o segundo esbarra no unique do banco
-        doThrow(new DataIntegrityViolationException("usuarios_email_key")).when(usuarios).saveAndFlush(any());
+        ConstraintViolationException violacao = mock(ConstraintViolationException.class);
+        when(violacao.getConstraintName()).thenReturn("usuarios_email_key");
+        doThrow(new DataIntegrityViolationException("E-mail duplicado", violacao)).when(usuarios).saveAndFlush(any());
 
         ResponseStatusException erro = assertThrows(ResponseStatusException.class,
                 () -> service.cadastrar("Ana", "ana@example.com", "senha-forte"));
@@ -90,6 +93,26 @@ class AutenticacaoServiceTest {
         assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "curta"));
         assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "a".repeat(73)));
         assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "é".repeat(37)));
+    }
+
+    @Test
+    void validaEmailENomeAntesDeGravar() {
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "sem-arroba", "senha-forte"));
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example", "senha-forte"));
+        assertThrows(DadosInvalidosException.class,
+                () -> service.cadastrar("Ana", "a".repeat(250) + "@example.com", "senha-forte"));
+        assertThrows(DadosInvalidosException.class,
+                () -> service.cadastrar("A".repeat(256), "ana@example.com", "senha-forte"));
+        assertEquals(0, banco.size());
+    }
+
+    @Test
+    void falhaDeIntegridadeDiferenteDeEmailDuplicadoEhPropagada() {
+        DataIntegrityViolationException falha = new DataIntegrityViolationException("Outra restrição");
+        doThrow(falha).when(usuarios).saveAndFlush(any());
+
+        assertEquals(falha, assertThrows(DataIntegrityViolationException.class,
+                () -> service.cadastrar("Ana", "ana@example.com", "senha-forte")));
     }
 
     @Test

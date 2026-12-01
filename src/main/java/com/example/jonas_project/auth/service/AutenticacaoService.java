@@ -1,10 +1,10 @@
 package com.example.jonas_project.auth.service;
 
 import com.example.jonas_project.common.exception.DadosInvalidosException;
-import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
 
@@ -30,6 +31,8 @@ public class AutenticacaoService {
     private static final int TAMANHO_MINIMO_SENHA = 8;
     // limite do bcrypt: acima disso o encode lança exceção
     private static final int MAXIMO_BYTES_SENHA = 72;
+    private static final int TAMANHO_MAXIMO_CAMPO = 255;
+    private static final Pattern FORMATO_EMAIL = Pattern.compile("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+");
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
@@ -47,14 +50,23 @@ public class AutenticacaoService {
         if (senha == null || senha.length() < TAMANHO_MINIMO_SENHA || senha.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES_SENHA) {
             throw new DadosInvalidosException("A senha deve ter entre " + TAMANHO_MINIMO_SENHA + " e " + MAXIMO_BYTES_SENHA + " caracteres (acentos contam em dobro).");
         }
-        if (usuarios.existsByEmail(normalizarEmail(email))) {
+        String nomeValidado = texto(nome, "o nome do usuário", TAMANHO_MAXIMO_CAMPO);
+        String emailValidado = texto(normalizarEmail(email), "o e-mail", TAMANHO_MAXIMO_CAMPO);
+        if (!FORMATO_EMAIL.matcher(emailValidado).matches()) {
+            throw new DadosInvalidosException("Informe um e-mail válido.");
+        }
+        if (usuarios.existsByEmail(emailValidado)) {
             throw emailJaCadastrado();
         }
         try {
             // flush aqui para a violação do unique de e-mail (cadastros simultâneos) estourar dentro do try
-            return usuarios.saveAndFlush(new Usuario(nome, email, passwordEncoder.encode(senha), PerfilUsuario.CLIENTE));
-        } catch (DataIntegrityViolationException corrida) {
-            throw emailJaCadastrado();
+            return usuarios.saveAndFlush(new Usuario(nomeValidado, emailValidado, passwordEncoder.encode(senha), PerfilUsuario.CLIENTE));
+        } catch (DataIntegrityViolationException erro) {
+            if (erro.getCause() instanceof ConstraintViolationException violacao
+                    && "usuarios_email_key".equals(violacao.getConstraintName())) {
+                throw emailJaCadastrado();
+            }
+            throw erro;
         }
     }
 
