@@ -4,14 +4,18 @@ import com.example.jonas_project.cliente.entity.Cliente;
 import com.example.jonas_project.cliente.service.ClienteService;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.encomenda.dto.AprovarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.CriarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.EncomendaResponse;
 import com.example.jonas_project.encomenda.dto.EncomendaResumoResponse;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import com.example.jonas_project.encomenda.entity.ItemEncomenda;
+import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
+import com.example.jonas_project.encomenda.enums.StatusEncomenda;
 import com.example.jonas_project.encomenda.mapper.EncomendaMapper;
 import com.example.jonas_project.encomenda.repository.EncomendaRepository;
+import com.example.jonas_project.pagamento.service.PagamentoService;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,11 +34,14 @@ public class EncomendaService {
     private final EncomendaRepository encomendas;
     private final ClienteService clientes;
     private final UsuarioRepository usuarios;
+    private final PagamentoService pagamentos;
 
-    public EncomendaService(EncomendaRepository encomendas, ClienteService clientes, UsuarioRepository usuarios) {
+    public EncomendaService(EncomendaRepository encomendas, ClienteService clientes, UsuarioRepository usuarios,
+                            PagamentoService pagamentos) {
         this.encomendas = encomendas;
         this.clientes = clientes;
         this.usuarios = usuarios;
+        this.pagamentos = pagamentos;
     }
 
     @Transactional
@@ -97,6 +104,17 @@ public class EncomendaService {
     public EncomendaResponse marcarPronta(String codigo) {
         Encomenda encomenda = buscarParaAtualizar(codigo);
         encomenda.marcarPronta();
+        return EncomendaMapper.paraResponse(encomenda);
+    }
+
+    @Transactional
+    public EncomendaResponse registrarEntrega(String codigo, ModalidadeEntrega modalidade, Long autorId) {
+        Encomenda encomenda = buscarParaAtualizar(codigo);
+        if (encomenda.getStatus() != StatusEncomenda.PRONTA) {
+            throw new RegraNegocioException("A encomenda precisa estar pronta para registrar a entrega.");
+        }
+        encomenda.registrarEntrega(buscarUsuarioAtivo(autorId), Instant.now(),
+                obrigatorio(modalidade, "a modalidade de entrega"), pagamentos.saldoEmAberto(encomenda));
         return EncomendaMapper.paraResponse(encomenda);
     }
 

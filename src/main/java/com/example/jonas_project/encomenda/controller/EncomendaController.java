@@ -6,6 +6,7 @@ import com.example.jonas_project.encomenda.dto.ConfirmarPreparoRequest;
 import com.example.jonas_project.encomenda.dto.CriarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.EncomendaResponse;
 import com.example.jonas_project.encomenda.dto.EncomendaResumoResponse;
+import com.example.jonas_project.encomenda.dto.RegistrarEntregaRequest;
 import com.example.jonas_project.encomenda.service.EncomendaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -70,5 +71,11 @@ public class EncomendaController {
     @PatchMapping("/{codigo}/pronta")
     public EncomendaResponse marcarPronta(@PathVariable String codigo) {
         return encomendas.marcarPronta(codigo);
+    }
+
+    @PatchMapping("/{codigo}/entrega")
+    public EncomendaResponse registrarEntrega(@PathVariable String codigo, @RequestBody RegistrarEntregaRequest requisicao,
+                                                @AuthenticationPrincipal Jwt jwt) {
+        return encomendas.registrarEntrega(codigo, requisicao.modalidade(), Long.valueOf(jwt.getSubject()));
     }
 }
