@@ -5,12 +5,17 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+/** Só exceções do domínio viram 4xx; qualquer outra (bug, biblioteca) segue como 500 e vai para o log. */
 @RestControllerAdvice
 public class TratadorErros {
 
-    /** O domínio sinaliza dados inválidos com IllegalArgumentException (ver ValidacaoDominio). */
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail dadosInvalidos(IllegalArgumentException erro) {
+    @ExceptionHandler(DadosInvalidosException.class)
+    ProblemDetail dadosInvalidos(DadosInvalidosException erro) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, erro.getMessage());
+    }
+
+    @ExceptionHandler(RegraNegocioException.class)
+    ProblemDetail regraNegocio(RegraNegocioException erro) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, erro.getMessage());
     }
 }

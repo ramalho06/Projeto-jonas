@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.annotation.AnnotationTemplateExpressionDefaults;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -21,7 +23,14 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 
 @Configuration
+@EnableMethodSecurity
 public class SegurancaConfig {
+
+    /** Permite o placeholder {value} em meta-anotações de segurança, como @CheckProfile. */
+    @Bean
+    static AnnotationTemplateExpressionDefaults templateDeAnotacoes() {
+        return new AnnotationTemplateExpressionDefaults();
+    }
 
     @Bean
     SecurityFilterChain filtroSeguranca(HttpSecurity http) throws Exception {

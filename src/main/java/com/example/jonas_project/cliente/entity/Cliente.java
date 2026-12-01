@@ -1,5 +1,7 @@
 package com.example.jonas_project.cliente.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
 import jakarta.persistence.Column;
@@ -35,7 +37,7 @@ public class Cliente {
 
     public Cliente(String nome, String contato) {
         if (nome == null || nome.isBlank()) {
-            throw new IllegalArgumentException("Informe o nome do cliente.");
+            throw new DadosInvalidosException("Informe o nome do cliente.");
         }
 
         this.nome = nome.strip();
@@ -44,7 +46,7 @@ public class Cliente {
 
     public void atualizarContato(String novoContato) {
         if (novoContato == null || novoContato.isBlank()) {
-            throw new IllegalArgumentException("Informe um contato para o cliente.");
+            throw new DadosInvalidosException("Informe um contato para o cliente.");
         }
 
         this.contato = novoContato.strip();
@@ -52,10 +54,10 @@ public class Cliente {
 
     public void vincularConta(Usuario conta) {
         if (conta == null || conta.getPerfil() != PerfilUsuario.CLIENTE) {
-            throw new IllegalArgumentException("A conta vinculada deve ter perfil de cliente.");
+            throw new DadosInvalidosException("A conta vinculada deve ter perfil de cliente.");
         }
         if (usuario != null) {
-            throw new IllegalStateException("O cliente já tem uma conta vinculada.");
+            throw new RegraNegocioException("O cliente já tem uma conta vinculada.");
         }
         usuario = conta;
     }

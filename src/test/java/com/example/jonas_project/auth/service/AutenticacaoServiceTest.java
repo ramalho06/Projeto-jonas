@@ -1,0 +1,106 @@
+package com.example.jonas_project.auth.service;
+
+import com.example.jonas_project.common.exception.DadosInvalidosException;
+import com.example.jonas_project.usuario.entity.PerfilUsuario;
+import com.example.jonas_project.usuario.entity.Usuario;
+import com.example.jonas_project.usuario.repository.UsuarioRepository;
+import com.example.jonas_project.common.config.SegurancaConfig;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
+
+import javax.crypto.SecretKey;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class AutenticacaoServiceTest {
+    private final SegurancaConfig config = new SegurancaConfig();
+    private final SecretKey chave = config.chaveJwt("segredo-de-teste-com-mais-de-32-bytes!!");
+    private final JwtDecoder decoder = config.jwtDecoder(chave);
+    private final PasswordEncoder passwordEncoder = config.passwordEncoder();
+
+    private final Map<String, Usuario> banco = new HashMap<>();
+    private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
+    private final AutenticacaoService service =
+            new AutenticacaoService(usuarios, passwordEncoder, config.jwtEncoder(chave));
+
+    AutenticacaoServiceTest() {
+        when(usuarios.existsByEmail(anyString())).thenAnswer(i -> banco.containsKey(i.<String>getArgument(0)));
+        when(usuarios.findByEmail(anyString())).thenAnswer(i -> Optional.ofNullable(banco.get(i.<String>getArgument(0))));
+        when(usuarios.saveAndFlush(any())).thenAnswer(i -> {
+            Usuario u = i.getArgument(0);
+            ReflectionTestUtils.setField(u, "id", (long) banco.size() + 1);
+            banco.put(u.getEmail(), u);
+            return u;
+        });
+    }
+
+    @Test
+    void cadastroCriaClienteComSenhaCodificadaELoginEmiteTokenValido() {
+        Usuario usuario = service.cadastrar("Ana", " Ana@Example.com ", "senha-forte");
+
+        assertEquals(PerfilUsuario.CLIENTE, usuario.getPerfil());
+        assertNotEquals("senha-forte", usuario.getSenhaCodificada());
+
+        Jwt jwt = decoder.decode(service.login("ANA@example.com", "senha-forte"));
+        assertEquals(usuario.getId().toString(), jwt.getSubject());
+        assertEquals("CLIENTE", jwt.getClaimAsString("scope"));
+    }
+
+    @Test
+    void emailDuplicadoRetornaConflito() {
+        service.cadastrar("Ana", "ana@example.com", "senha-forte");
+
+        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+                () -> service.cadastrar("Outra", "ANA@example.com", "senha-forte"));
+        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+    }
+
+    @Test
+    void cadastroSimultaneoQueViolaUniqueDoBancoRetornaConflito() {
+        // os dois pedidos passaram pelo existsByEmail; o segundo esbarra no unique do banco
+        doThrow(new DataIntegrityViolationException("usuarios_email_key")).when(usuarios).saveAndFlush(any());
+
+        ResponseStatusException erro = assertThrows(ResponseStatusException.class,
+                () -> service.cadastrar("Ana", "ana@example.com", "senha-forte"));
+        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+    }
+
+    @Test
+    void senhaForaDosLimitesEhRejeitada() {
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "curta"));
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "a".repeat(73)));
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "é".repeat(37)));
+    }
+
+    @Test
+    void loginFalhaComSenhaErradaEmailInexistenteOuUsuarioInativo() {
+        service.cadastrar("Ana", "ana@example.com", "senha-forte");
+
+        assertNaoAutorizado("ana@example.com", "senha-errada");
+        assertNaoAutorizado("ninguem@example.com", "senha-forte");
+
+        banco.get("ana@example.com").desativar();
+        assertNaoAutorizado("ana@example.com", "senha-forte");
+    }
+
+    private void assertNaoAutorizado(String email, String senha) {
+        ResponseStatusException erro = assertThrows(ResponseStatusException.class, () -> service.login(email, senha));
+        assertEquals(HttpStatus.UNAUTHORIZED, erro.getStatusCode());
+    }
+}

@@ -1,5 +1,6 @@
 package com.example.jonas_project.usuario.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -62,7 +63,7 @@ public class Usuario {
 
     public void atualizarFuncoes(Set<FuncaoFuncionario> novasFuncoes) {
         if (perfil != PerfilUsuario.FUNCIONARIO) {
-            throw new IllegalStateException("Somente funcionários podem ter funções operacionais.");
+            throw new RegraNegocioException("Somente funcionários podem ter funções operacionais.");
         }
         Set<FuncaoFuncionario> funcoesValidadas = Set.copyOf(novasFuncoes);
         funcoes.clear();

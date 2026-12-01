@@ -1,5 +1,7 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.encomenda.enums.CanalOrigem;
 import com.example.jonas_project.encomenda.enums.StatusEncomenda;
@@ -102,10 +104,10 @@ public class SolicitacaoAlteracao {
         this.solicitadaEm = Objects.requireNonNull(solicitadaEm);
         boolean alteraItem = quantidadeProposta != null || personalizacaoProposta != null;
         if ((item != null) != alteraItem) {
-            throw new IllegalArgumentException("Informe o item e a quantidade ou personalização proposta.");
+            throw new DadosInvalidosException("Informe o item e a quantidade ou personalização proposta.");
         }
         if (quantidadeProposta != null && quantidadeProposta <= 0) {
-            throw new IllegalArgumentException("A quantidade proposta deve ser positiva.");
+            throw new DadosInvalidosException("A quantidade proposta deve ser positiva.");
         }
 
         this.precoProposto = precoProposto == null ? null : decimalNaoNegativo(precoProposto, 2, "O preço proposto");
@@ -117,7 +119,7 @@ public class SolicitacaoAlteracao {
         boolean mudouPersonalizacao = this.personalizacaoProposta != null
                 && !this.personalizacaoProposta.equals(item.getPersonalizacao());
         if (!alteraCondicoesComerciais() && !mudouQuantidade && !mudouPersonalizacao) {
-            throw new IllegalArgumentException("Informe pelo menos uma alteração.");
+            throw new DadosInvalidosException("Informe pelo menos uma alteração.");
         }
     }
 
@@ -140,7 +142,7 @@ public class SolicitacaoAlteracao {
         exigirEspecificacaoAtual();
         exigirPrazo(Objects.requireNonNull(quando));
         if (status != StatusSolicitacaoAlteracao.AGUARDANDO_CONCORDANCIA || quando.isBefore(analisadaEm)) {
-            throw new IllegalStateException("A solicitação não pode receber concordância nesse momento.");
+            throw new RegraNegocioException("A solicitação não pode receber concordância nesse momento.");
         }
         concordanciaEm = quando;
         status = StatusSolicitacaoAlteracao.AUTORIZADA;
@@ -151,7 +153,7 @@ public class SolicitacaoAlteracao {
         if (!estaEmAberto() || quando.isBefore(solicitadaEm)
                 || (alteracoesNaSolicitacao == encomenda.getNumeroAlteracoes()
                 && !quando.isAfter(encomenda.getLimiteAlteracao()))) {
-            throw new IllegalStateException("A solicitação ainda não pode expirar.");
+            throw new RegraNegocioException("A solicitação ainda não pode expirar.");
         }
         StatusSolicitacaoAlteracao anterior = status;
         String motivo = alteracoesNaSolicitacao == encomenda.getNumeroAlteracoes()
@@ -186,7 +188,7 @@ public class SolicitacaoAlteracao {
         exigirPrazo(Objects.requireNonNull(quando));
         Instant autorizadaEm = concordanciaEm == null ? analisadaEm : concordanciaEm;
         if (status != StatusSolicitacaoAlteracao.AUTORIZADA || quando.isBefore(autorizadaEm)) {
-            throw new IllegalStateException("A solicitação precisa estar autorizada.");
+            throw new RegraNegocioException("A solicitação precisa estar autorizada.");
         }
     }
 
@@ -198,7 +200,7 @@ public class SolicitacaoAlteracao {
         Objects.requireNonNull(quando);
         exigirPrazo(quando);
         if (status != StatusSolicitacaoAlteracao.PENDENTE || quando.isBefore(solicitadaEm)) {
-            throw new IllegalStateException("A solicitação não está pendente de análise.");
+            throw new RegraNegocioException("A solicitação não está pendente de análise.");
         }
         Objects.requireNonNull(analista);
         justificativa = texto(motivo, "a justificativa da decisão");
@@ -208,7 +210,7 @@ public class SolicitacaoAlteracao {
 
     private void exigirPrazo(Instant quando) {
         if (quando.isAfter(encomenda.getLimiteAlteracao())) {
-            throw new IllegalStateException("O limite para alterações foi atingido.");
+            throw new RegraNegocioException("O limite para alterações foi atingido.");
         }
     }
 
@@ -228,7 +230,7 @@ public class SolicitacaoAlteracao {
     private void exigirEspecificacaoAtual() {
         if (encomenda.getStatus() != StatusEncomenda.APROVADA
                 || alteracoesNaSolicitacao != encomenda.getNumeroAlteracoes()) {
-            throw new IllegalStateException("A solicitação não corresponde à especificação vigente.");
+            throw new RegraNegocioException("A solicitação não corresponde à especificação vigente.");
         }
     }
 

@@ -1,5 +1,6 @@
 package com.example.jonas_project.auth.service;
 
+import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
@@ -26,6 +28,8 @@ import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
 public class AutenticacaoService {
     public static final Duration VALIDADE_TOKEN = Duration.ofHours(1);
     private static final int TAMANHO_MINIMO_SENHA = 8;
+    // limite do bcrypt: acima disso o encode lança exceção
+    private static final int MAXIMO_BYTES_SENHA = 72;
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
@@ -40,8 +44,8 @@ public class AutenticacaoService {
     /** Cadastro público: sempre cria conta de perfil CLIENTE, sem vínculo com um Cliente. */
     @Transactional
     public Usuario cadastrar(String nome, String email, String senha) {
-        if (senha == null || senha.length() < TAMANHO_MINIMO_SENHA) {
-            throw new IllegalArgumentException("A senha deve ter pelo menos " + TAMANHO_MINIMO_SENHA + " caracteres.");
+        if (senha == null || senha.length() < TAMANHO_MINIMO_SENHA || senha.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES_SENHA) {
+            throw new DadosInvalidosException("A senha deve ter entre " + TAMANHO_MINIMO_SENHA + " e " + MAXIMO_BYTES_SENHA + " caracteres (acentos contam em dobro).");
         }
         if (usuarios.existsByEmail(normalizarEmail(email))) {
             throw emailJaCadastrado();
