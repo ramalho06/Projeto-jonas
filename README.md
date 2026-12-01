@@ -96,6 +96,8 @@ suíte. Para executar somente os testes do domínio no PowerShell, use
 
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
+O navegador mantém o login em um cookie por até uma hora, inclusive ao
+recarregar a página. O botão **Sair** remove o cookie de autenticação.
 
 Para preparar uma conta interna num **banco local de demonstração**, use
 **Criar conta de cliente para testes** na tela de login. Em seguida, ajuste
@@ -143,3 +145,8 @@ da encomenda no lugar de `{codigo}`.
 Nas rotas internas, a API responde com `401` quando o JWT está ausente ou
 inválido e com `403` quando o perfil é `CLIENTE`. Ao repetir um lançamento
 de pagamento, envie a mesma `chaveOperacao` com o mesmo valor e forma.
+
+A tela usa `POST /auth/sessao` para entrar e `DELETE /auth/sessao` para
+sair. Em operações de escrita com cookie, a tela envia o token de
+proteção retornado por `GET /auth/csrf`. No Insomnia, continue usando
+`POST /auth/login` e o cabeçalho Bearer Token.

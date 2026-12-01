@@ -7,7 +7,6 @@ const statusEncomenda = {
 };
 const formas = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRA: 'Outra' };
 
-let token;
 let fichaAtual;
 let chavePagamento;
 let requisicaoFicha = 0;
@@ -21,19 +20,21 @@ function comunicar(texto, erro = false) {
 
 async function api(caminho, metodo = 'GET', corpo) {
     const headers = {};
-    if (token) headers.Authorization = 'Bearer ' + token;
+    if (metodo !== 'GET' && caminho !== '/auth/cadastro') {
+        const csrf = await api('/auth/csrf');
+        headers[csrf.headerName] = csrf.token;
+    }
     if (corpo !== undefined) headers['Content-Type'] = 'application/json';
     const resposta = await fetch(caminho, { method: metodo, headers, body: JSON.stringify(corpo) });
-    const dados = await resposta.json().catch(() => null);
+    const dados = resposta.status === 204 ? null : await resposta.json().catch(() => null);
     if (!resposta.ok) {
-        if (resposta.status === 401 && token) {
-            sair();
-            throw new Error('Sua sessão expirou. Entre novamente.');
-        }
-        if (resposta.status === 403) {
-            throw new Error('Acesso reservado a funcionários e administradores.');
-        }
-        throw new Error(dados?.detail || dados?.message || 'Falha na operação (' + resposta.status + ').');
+        const sessaoExpirada = resposta.status === 401 && !elemento('painel').hidden;
+        if (sessaoExpirada) voltarAoLogin();
+        const mensagem = sessaoExpirada ? 'Sua sessão expirou. Entre novamente.'
+            : dados?.detail || dados?.message || 'Falha na operação (' + resposta.status + ').';
+        const erro = new Error(mensagem);
+        erro.status = resposta.status;
+        throw erro;
     }
     return dados;
 }
@@ -74,8 +75,7 @@ function ativarPagina(pagina) {
     }
 }
 
-function sair() {
-    token = undefined;
+function voltarAoLogin() {
     fichaAtual = undefined;
     chavePagamento = undefined;
     requisicaoFicha++;
@@ -250,22 +250,40 @@ async function atualizarEncomenda(sufixo, metodo, corpo, mensagem) {
     comunicar(mensagem);
 }
 
-aoEnviar('login', async (dados, formulario) => {
-    const sessao = await api('/auth/login', 'POST', dados);
-    token = sessao.token;
-    try {
-        const [clientes, encomendas] = await Promise.all([api('/clientes/listar'), api('/encomendas')]);
-        mostrarClientes(clientes);
-        mostrarEncomendas(encomendas);
-    } catch (erro) {
-        token = undefined;
-        throw erro;
-    }
-    formulario.reset();
+async function carregarPainel() {
+    const [clientes, encomendas] = await Promise.all([api('/clientes/listar'), api('/encomendas')]);
+    mostrarClientes(clientes);
+    mostrarEncomendas(encomendas);
+    elemento('login').reset();
     elemento('acesso').hidden = true;
     elemento('painel').hidden = false;
     elemento('sair').hidden = false;
     document.querySelector('[data-pagina="encomendas"]').focus();
+}
+
+async function restaurarSessao() {
+    const botaoEntrar = elemento('login').querySelector('[type="submit"]');
+    botaoEntrar.disabled = true;
+    try {
+        await carregarPainel();
+    } catch (erro) {
+        if (erro.status !== 401 && erro.status !== 403) comunicar(erro.message, true);
+    } finally {
+        botaoEntrar.disabled = false;
+    }
+}
+
+aoEnviar('login', async (dados) => {
+    await api('/auth/sessao', 'POST', dados);
+    try {
+        await carregarPainel();
+    } catch (erro) {
+        if (erro.status === 403) {
+            await api('/auth/sessao', 'DELETE');
+            throw new Error('Acesso reservado a funcionários e administradores.');
+        }
+        throw erro;
+    }
 });
 
 aoEnviar('cadastro', async (dados, formulario) => {
@@ -325,9 +343,21 @@ aoEnviar('registrar-pagamento', async (dados, formulario) => {
     formulario.reset();
 });
 
-elemento('sair').addEventListener('click', sair);
+elemento('sair').addEventListener('click', async () => {
+    const botao = elemento('sair');
+    botao.disabled = true;
+    try {
+        await api('/auth/sessao', 'DELETE');
+        voltarAoLogin();
+    } catch (erro) {
+        comunicar(erro.message, true);
+    } finally {
+        botao.disabled = false;
+    }
+});
 elemento('adicionar-item').addEventListener('click', () => adicionarItem().querySelector('input').focus());
 for (const botao of document.querySelectorAll('[data-pagina]')) {
     botao.addEventListener('click', () => ativarPagina(botao.dataset.pagina));
 }
 adicionarItem();
+restaurarSessao();
