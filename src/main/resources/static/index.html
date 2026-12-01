@@ -39,9 +39,35 @@
 
     <section id="painel" aria-label="Painel interno" hidden>
         <nav class="navegacao" aria-label="Gestão">
-            <button type="button" data-pagina="encomendas" aria-pressed="true">Encomendas</button>
+            <button type="button" data-pagina="inicio" aria-pressed="true">Início</button>
             <button type="button" data-pagina="clientes" aria-pressed="false">Clientes</button>
+            <button type="button" data-pagina="encomendas" aria-pressed="false">Encomendas</button>
         </nav>
+
+        <section id="pagina-inicio" class="pagina">
+            <h1>Início</h1>
+            <form id="criar-encomenda" class="bloco formulario-inicio">
+                <h2>Nova encomenda</h2>
+                <label>Cliente <select name="clienteId" required></select></label>
+                <label>Canal de origem
+                    <select name="canalOrigem" required>
+                        <option value="WHATSAPP">WhatsApp</option>
+                        <option value="INSTAGRAM">Instagram</option>
+                        <option value="PRESENCIAL">Presencial</option>
+                        <option value="TELEFONE">Telefone</option>
+                        <option value="PORTAL">Portal</option>
+                    </select>
+                </label>
+                <label>Data solicitada <input name="dataSolicitada" type="date" required></label>
+                <fieldset>
+                    <legend>Itens</legend>
+                    <div id="itens-formulario"></div>
+                    <button id="adicionar-item" class="secundario" type="button">Adicionar outro item</button>
+                </fieldset>
+                <p id="encomenda-sem-cliente" hidden>Cadastre um cliente na aba Clientes para criar uma encomenda.</p>
+                <button id="salvar-encomenda" type="submit">Cadastrar encomenda</button>
+            </form>
+        </section>
 
         <section id="pagina-clientes" class="pagina" hidden>
             <h1>Clientes</h1>
@@ -59,35 +85,20 @@
             </div>
         </section>
 
-        <section id="pagina-encomendas" class="pagina">
+        <section id="pagina-encomendas" class="pagina" hidden>
             <h1>Encomendas</h1>
             <div class="colunas">
-                <div>
-                    <section aria-labelledby="titulo-encomendas">
-                        <h2 id="titulo-encomendas">Encomendas cadastradas</h2>
-                        <div id="lista-encomendas" class="lista"></div>
-                    </section>
-                    <form id="criar-encomenda" class="bloco">
-                        <h2>Nova encomenda</h2>
-                        <label>Cliente <select name="clienteId" required></select></label>
-                        <label>Canal de origem
-                            <select name="canalOrigem" required>
-                                <option value="WHATSAPP">WhatsApp</option>
-                                <option value="INSTAGRAM">Instagram</option>
-                                <option value="PRESENCIAL">Presencial</option>
-                                <option value="TELEFONE">Telefone</option>
-                                <option value="PORTAL">Portal</option>
-                            </select>
-                        </label>
-                        <label>Data solicitada <input name="dataSolicitada" type="date" required></label>
-                        <fieldset>
-                            <legend>Itens</legend>
-                            <div id="itens-formulario"></div>
-                            <button id="adicionar-item" class="secundario" type="button">Adicionar outro item</button>
-                        </fieldset>
-                        <button id="salvar-encomenda" type="submit">Cadastrar encomenda</button>
-                    </form>
-                </div>
+                <section aria-labelledby="titulo-encomendas">
+                    <h2 id="titulo-encomendas">Histórico de encomendas</h2>
+                    <label class="filtro-encomendas">Status
+                        <select id="filtro-status">
+                            <option value="">Todos os status</option>
+                            <option value="EM_ABERTO">Em aberto</option>
+                        </select>
+                    </label>
+                    <p id="encomendas-vazias" role="status" hidden></p>
+                    <div id="lista-encomendas" class="lista"></div>
+                </section>
 
                 <section id="ficha" class="bloco ficha" aria-labelledby="titulo-ficha">
                     <h2 id="titulo-ficha" tabindex="-1">Ficha da encomenda</h2>

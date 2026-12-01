@@ -116,7 +116,7 @@ As datas informadas no cadastro e na aprovação da encomenda devem ser de hoje
 ou futuras, conforme o calendário de Fortaleza.
 
 1. Em **Clientes**, informe nome e contato e cadastre um cliente.
-2. Em **Encomendas**, selecione o cliente, informe o canal, a data solicitada e pelo menos um item.
+2. Em **Início**, selecione o cliente, informe o canal, a data solicitada e pelo menos um item. Ao salvar, a ficha abre na aba **Encomendas**, onde você pode consultar o histórico e filtrar por status.
 3. Na ficha, aprove a encomenda preenchendo preço e datas. O limite de alteração vale até o fim do dia informado, no horário de Fortaleza, enquanto a encomenda estiver aprovada. A data limite pode coincidir com a data do início planejado.
 4. Confirme a leitura da ficha e a conferência dos materiais. Inicie a produção e marque a encomenda como pronta.
 5. Registre um ou mais recebimentos até quitar o saldo. Registre a entrega ou a retirada.

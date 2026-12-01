@@ -13,6 +13,7 @@ const formas = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFEREN
 let fichaAtual;
 let chavePagamento;
 let requisicaoFicha = 0;
+let encomendasCadastradas = [];
 
 function comunicar(texto, erro = false) {
     const mensagem = elemento('mensagem');
@@ -82,6 +83,8 @@ function ativarPagina(pagina) {
 
 function voltarAoLogin() {
     fecharFicha();
+    encomendasCadastradas = [];
+    elemento('filtro-status').value = '';
     elemento('painel').hidden = true;
     elemento('sair').hidden = true;
     elemento('acesso').hidden = false;
@@ -92,7 +95,7 @@ function voltarAoLogin() {
         elemento(id).reset();
     }
     reiniciarEncomenda();
-    ativarPagina('encomendas');
+    ativarPagina('inicio');
     comunicar('');
     elemento('login').elements.email.focus();
 }
@@ -112,12 +115,25 @@ function mostrarClientes(clientes) {
     if ([...seletor.options].some((opcao) => opcao.value === selecionado)) seletor.value = selecionado;
     if (!clientes.length) lista.append(criarElemento('p', 'Cadastre um cliente para abrir a primeira encomenda.'));
     elemento('salvar-encomenda').disabled = !clientes.length;
+    elemento('encomenda-sem-cliente').hidden = clientes.length > 0;
 }
 
 function mostrarEncomendas(encomendas) {
+    encomendasCadastradas = encomendas;
+    renderizarEncomendas();
+}
+
+function renderizarEncomendas() {
+    const filtro = elemento('filtro-status').value;
+    const encomendas = encomendasCadastradas.filter(({ status }) => {
+        if (filtro === 'EM_ABERTO') return ['PENDENTE', 'APROVADA', 'EM_PRODUCAO', 'PRONTA'].includes(status);
+        return !filtro || status === filtro;
+    });
+    const aviso = elemento('encomendas-vazias');
+    aviso.textContent = filtro ? 'Nenhuma encomenda com esse status.' : 'As encomendas cadastradas aparecerão aqui.';
+    aviso.hidden = encomendas.length > 0;
     const lista = elemento('lista-encomendas');
     lista.replaceChildren();
-    if (!encomendas.length) lista.append(criarElemento('p', 'As encomendas cadastradas aparecerão aqui.'));
     for (const encomenda of encomendas) {
         const botao = criarElemento('button', '', 'registro');
         botao.type = 'button';
@@ -284,7 +300,7 @@ async function carregarPainel() {
     elemento('acesso').hidden = true;
     elemento('painel').hidden = false;
     elemento('sair').hidden = false;
-    document.querySelector('[data-pagina="encomendas"]').focus();
+    document.querySelector('[data-pagina="inicio"]').focus();
 }
 
 async function restaurarSessao() {
@@ -339,6 +355,8 @@ aoEnviar('criar-encomenda', async (dados) => {
         dataSolicitada: dados.dataSolicitada, itens
     });
     reiniciarEncomenda();
+    elemento('filtro-status').value = '';
+    ativarPagina('encomendas');
     await abrirFicha(encomenda.codigo, true);
     mostrarEncomendas(await api('/encomendas'));
     comunicar('Encomenda cadastrada.');
@@ -386,6 +404,13 @@ elemento('sair').addEventListener('click', async () => {
     }
 });
 elemento('adicionar-item').addEventListener('click', () => adicionarItem().querySelector('input').focus());
+const filtroStatus = elemento('filtro-status');
+for (const [status, rotulo] of Object.entries(statusEncomenda)) filtroStatus.add(new Option(rotulo, status));
+filtroStatus.addEventListener('change', () => {
+    comunicar('');
+    fecharFicha();
+    renderizarEncomendas();
+});
 for (const botao of document.querySelectorAll('[data-pagina]')) {
     botao.addEventListener('click', () => ativarPagina(botao.dataset.pagina));
 }
