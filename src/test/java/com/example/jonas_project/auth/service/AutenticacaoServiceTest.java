@@ -82,8 +82,10 @@ class AutenticacaoServiceTest {
     }
 
     @Test
-    void senhaCurtaEhRejeitada() {
+    void senhaForaDosLimitesEhRejeitada() {
         assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "curta"));
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "a".repeat(73)));
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrar("Ana", "ana@example.com", "é".repeat(37)));
     }
 
     @Test
