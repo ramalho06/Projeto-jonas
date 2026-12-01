@@ -1,5 +1,6 @@
 package com.example.jonas_project.pagamento.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.pagamento.enums.FormaPagamento;
@@ -81,13 +82,13 @@ public class Pagamento {
         this.responsavel = Objects.requireNonNull(responsavel);
         this.recebidoEm = Objects.requireNonNull(recebidoEm);
         if (this.valor.compareTo(decimalNaoNegativo(saldoEmAberto, 2, "O saldo em aberto")) > 0) {
-            throw new IllegalStateException("O pagamento não pode superar o saldo em aberto.");
+            throw new RegraNegocioException("O pagamento não pode superar o saldo em aberto.");
         }
     }
 
     public void estornar(Usuario autor, String justificativa, Instant quando) {
         if (estornadoEm != null) {
-            throw new IllegalStateException("O pagamento já foi estornado.");
+            throw new RegraNegocioException("O pagamento já foi estornado.");
         }
         Objects.requireNonNull(quando);
         if (quando.isBefore(recebidoEm)) {

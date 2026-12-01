@@ -27,6 +27,11 @@ class TratadorErrosTest {
             throw new DadosInvalidosException("Informe o nome.");
         }
 
+        @GetMapping("/teste/regra")
+        void regra() {
+            throw new RegraNegocioException("Estoque disponível insuficiente.");
+        }
+
         @GetMapping("/teste/biblioteca")
         void biblioteca() {
             throw new IllegalArgumentException("duplicate element: X");
@@ -37,10 +42,13 @@ class TratadorErrosTest {
     MockMvc mvc;
 
     @Test
-    void dadosInvalidosViram400ComAMensagem() throws Exception {
+    void excecoesDoDominioViram400E409ComAMensagem() throws Exception {
         mvc.perform(get("/teste/dados").with(jwt()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Informe o nome."));
+        mvc.perform(get("/teste/regra").with(jwt()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Estoque disponível insuficiente."));
     }
 
     @Test

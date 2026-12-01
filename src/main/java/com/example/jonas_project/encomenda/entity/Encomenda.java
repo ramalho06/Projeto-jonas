@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.encomenda.enums.CanalOrigem;
@@ -198,7 +199,7 @@ public class Encomenda {
         exigirStatus(StatusEncomenda.APROVADA);
         Objects.requireNonNull(quando);
         if (quando.isBefore(aprovadaEm) || quando.isAfter(limiteAlteracao)) {
-            throw new IllegalStateException("A solicitação está fora do prazo de alteração.");
+            throw new RegraNegocioException("A solicitação está fora do prazo de alteração.");
         }
         if (item != null) {
             exigirItemDaEncomenda(item);
@@ -217,7 +218,7 @@ public class Encomenda {
         solicitacao.exigirAplicavel(quando);
         BigDecimal novoPreco = Objects.requireNonNullElse(solicitacao.getPrecoProposto(), precoTotal());
         if (novoPreco.compareTo(decimalNaoNegativo(totalPago, 2, "O total pago")) < 0) {
-            throw new IllegalStateException("Concilie os recebimentos antes de aplicar o novo preço.");
+            throw new RegraNegocioException("Concilie os recebimentos antes de aplicar o novo preço.");
         }
 
         ItemEncomenda item = solicitacao.getItem();
@@ -298,7 +299,7 @@ public class Encomenda {
         Objects.requireNonNull(funcionario, "Informe quem confirmou a leitura.");
         Objects.requireNonNull(quando, "Informe quando a leitura foi confirmada.");
         if (alteracoesConsultadas != numeroAlteracoes || quando.isBefore(aprovadaEm) || cienciaEm != null) {
-            throw new IllegalStateException("A ciência exige a especificação vigente da encomenda.");
+            throw new RegraNegocioException("A ciência exige a especificação vigente da encomenda.");
         }
         cienciaPor = funcionario;
         cienciaEm = quando;
@@ -308,16 +309,16 @@ public class Encomenda {
         exigirStatus(StatusEncomenda.APROVADA);
         Objects.requireNonNull(quando);
         if (impedimentos.stream().anyMatch(ImpedimentoProducao::estaAberto)) {
-            throw new IllegalStateException("Resolva os impedimentos antes de iniciar a produção.");
+            throw new RegraNegocioException("Resolva os impedimentos antes de iniciar a produção.");
         }
         if (solicitacoes.stream().anyMatch(solicitacao -> solicitacao.bloqueiaProducaoEm(quando))) {
-            throw new IllegalStateException("Resolva as solicitações de alteração válidas em aberto.");
+            throw new RegraNegocioException("Resolva as solicitações de alteração válidas em aberto.");
         }
         if (materiaisConferidosEm == null || quando.isBefore(materiaisConferidosEm)) {
-            throw new IllegalStateException("Confira os materiais antes de iniciar a produção.");
+            throw new RegraNegocioException("Confira os materiais antes de iniciar a produção.");
         }
         if (cienciaEm == null || quando.isBefore(cienciaEm)) {
-            throw new IllegalStateException("Confirme a leitura da especificação vigente antes de iniciar a produção.");
+            throw new RegraNegocioException("Confirme a leitura da especificação vigente antes de iniciar a produção.");
         }
         for (SolicitacaoAlteracao solicitacao : solicitacoes) {
             if (solicitacao.estaEmAberto()) {
@@ -336,7 +337,7 @@ public class Encomenda {
                                      BigDecimal saldoEmAberto) {
         exigirStatus(StatusEncomenda.PRONTA);
         if (decimalNaoNegativo(saldoEmAberto, 2, "O saldo em aberto").signum() > 0) {
-            throw new IllegalStateException("Quite o saldo antes de registrar a entrega.");
+            throw new RegraNegocioException("Quite o saldo antes de registrar a entrega.");
         }
         Objects.requireNonNull(autor, "Informe quem registrou a entrega.");
         Objects.requireNonNull(modalidade, "Informe a modalidade da entrega.");
@@ -407,14 +408,14 @@ public class Encomenda {
 
     private void exigirStatus(StatusEncomenda esperado) {
         if (status != esperado) {
-            throw new IllegalStateException("A operação exige uma encomenda em estado " + esperado + ".");
+            throw new RegraNegocioException("A operação exige uma encomenda em estado " + esperado + ".");
         }
     }
 
     private void exigirEmAberto() {
         if (status == StatusEncomenda.REPROVADA || status == StatusEncomenda.CANCELADA
                 || status == StatusEncomenda.ENTREGUE) {
-            throw new IllegalStateException("A encomenda já foi encerrada.");
+            throw new RegraNegocioException("A encomenda já foi encerrada.");
         }
     }
 

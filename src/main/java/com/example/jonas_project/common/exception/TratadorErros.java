@@ -13,4 +13,9 @@ public class TratadorErros {
     ProblemDetail dadosInvalidos(DadosInvalidosException erro) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, erro.getMessage());
     }
+
+    @ExceptionHandler(RegraNegocioException.class)
+    ProblemDetail regraNegocio(RegraNegocioException erro) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, erro.getMessage());
+    }
 }

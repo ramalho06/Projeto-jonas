@@ -1,5 +1,6 @@
 package com.example.jonas_project.material.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.encomenda.entity.Encomenda;
@@ -66,7 +67,7 @@ public class ReservaMaterial {
 
     void retirarSaldo(BigDecimal retirada) {
         if (retirada.compareTo(saldoReservado) > 0) {
-            throw new IllegalStateException("A quantidade supera o saldo da reserva.");
+            throw new RegraNegocioException("A quantidade supera o saldo da reserva.");
         }
         saldoReservado = saldoReservado.subtract(retirada);
     }

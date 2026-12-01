@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.material.entity.MaterialNecessario;
@@ -64,7 +65,7 @@ public class ItemEncomenda {
 
     void vincular(Encomenda encomenda, int ordem) {
         if (this.encomenda != null) {
-            throw new IllegalStateException("O item já está vinculado a uma encomenda.");
+            throw new RegraNegocioException("O item já está vinculado a uma encomenda.");
         }
         this.encomenda = encomenda;
         this.ordem = ordem;

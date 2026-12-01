@@ -1,5 +1,6 @@
 package com.example.jonas_project.material.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.material.enums.TipoMovimentacaoEstoque;
 import com.example.jonas_project.usuario.entity.Usuario;
@@ -107,7 +108,7 @@ public class Material {
 
     private void exigirDisponibilidade(BigDecimal quantidade) {
         if (quantidade.compareTo(saldoDisponivel()) > 0) {
-            throw new IllegalStateException("Estoque disponível insuficiente.");
+            throw new RegraNegocioException("Estoque disponível insuficiente.");
         }
     }
 

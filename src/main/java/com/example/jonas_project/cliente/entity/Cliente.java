@@ -1,5 +1,6 @@
 package com.example.jonas_project.cliente.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
@@ -56,7 +57,7 @@ public class Cliente {
             throw new DadosInvalidosException("A conta vinculada deve ter perfil de cliente.");
         }
         if (usuario != null) {
-            throw new IllegalStateException("O cliente já tem uma conta vinculada.");
+            throw new RegraNegocioException("O cliente já tem uma conta vinculada.");
         }
         usuario = conta;
     }

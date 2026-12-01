@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.encomenda.enums.CanalOrigem;
 import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
@@ -50,7 +51,7 @@ class EncomendaTest {
         assertSame(caneca, encomenda.getItens().getLast());
         encomenda.alterarItem(caneca, new ItemEncomenda("Caneca", 6, "Logotipo azul", List.of()));
         assertEquals(6, caneca.getQuantidade());
-        assertThrows(IllegalStateException.class, () -> novaEncomenda().adicionarItem(caneca));
+        assertThrows(RegraNegocioException.class, () -> novaEncomenda().adicionarItem(caneca));
         assertThrows(UnsupportedOperationException.class, () -> encomenda.getItens().clear());
     }
 
@@ -77,8 +78,8 @@ class EncomendaTest {
 
         assertEquals(StatusEncomenda.REPROVADA, encomenda.getStatus());
         assertEquals("Prazo inviável", encomenda.getMotivoReprovacao());
-        assertThrows(IllegalStateException.class, () -> encomenda.reprovar("Outro motivo"));
-        assertThrows(IllegalStateException.class,
+        assertThrows(RegraNegocioException.class, () -> encomenda.reprovar("Outro motivo"));
+        assertThrows(RegraNegocioException.class,
                 () -> encomenda.adicionarItem(item("Logotipo azul")));
         assertEquals(1, encomenda.getItens().size());
     }
@@ -93,7 +94,7 @@ class EncomendaTest {
                 ALTERACAO, new BigDecimal("120"), null, item, 12, "Nome em azul");
         solicitacao.autorizar(RESPONSAVEL, "Personalização atualizada", ALTERACAO);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(RegraNegocioException.class,
                 () -> encomenda.aplicarAlteracao(solicitacao, ALTERACAO, BigDecimal.ZERO));
         assertEquals(new BigDecimal("100.00"), encomenda.precoTotal());
         assertEquals("Nome da cliente em dourado", item.getPersonalizacao());
@@ -121,15 +122,15 @@ class EncomendaTest {
         assertTrue(registro.getDadosNovos().contains("Ciência: Pendente"));
 
         encomenda.conferirMateriais(RESPONSAVEL, ALTERACAO);
-        assertThrows(IllegalStateException.class, () -> encomenda.iniciarProducao(ALTERACAO));
-        assertThrows(IllegalStateException.class, () -> encomenda.confirmarCiencia(0, RESPONSAVEL, ALTERACAO));
+        assertThrows(RegraNegocioException.class, () -> encomenda.iniciarProducao(ALTERACAO));
+        assertThrows(RegraNegocioException.class, () -> encomenda.confirmarCiencia(0, RESPONSAVEL, ALTERACAO));
 
         encomenda.confirmarCiencia(1, RESPONSAVEL, ALTERACAO);
         encomenda.iniciarProducao(ALTERACAO);
         assertEquals(StatusEncomenda.EM_PRODUCAO, encomenda.getStatus());
 
         encomenda.marcarPronta();
-        assertThrows(IllegalStateException.class, () ->
+        assertThrows(RegraNegocioException.class, () ->
                 encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, BigDecimal.ONE));
         assertNull(encomenda.getEntregueEm());
         encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, BigDecimal.ZERO);
@@ -174,7 +175,7 @@ class EncomendaTest {
         assertEquals(ALTERACAO, pagamento.getEstornadoEm());
         assertSame(RESPONSAVEL, pagamento.getEstornadoPor());
         assertEquals("Lançamento incorreto", pagamento.getJustificativaEstorno());
-        assertThrows(IllegalStateException.class,
+        assertThrows(RegraNegocioException.class,
                 () -> pagamento.estornar(RESPONSAVEL, "Segunda tentativa", ALTERACAO));
     }
 
@@ -194,7 +195,7 @@ class EncomendaTest {
         assertEquals("Prazo indisponível", registro.getJustificativa());
         assertSame(RESPONSAVEL, registro.getAutor());
         assertEquals(PRAZO, encomenda.getPrazoPrometido());
-        assertThrows(IllegalStateException.class,
+        assertThrows(RegraNegocioException.class,
                 () -> encomenda.aplicarAlteracao(solicitacao, ALTERACAO, BigDecimal.ZERO));
     }
 
@@ -210,7 +211,7 @@ class EncomendaTest {
         segunda.autorizar(RESPONSAVEL, "Aceita", ALTERACAO);
         encomenda.aplicarAlteracao(primeira, ALTERACAO, BigDecimal.ZERO);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(RegraNegocioException.class,
                 () -> encomenda.aplicarAlteracao(segunda, ALTERACAO, BigDecimal.ZERO));
         assertEquals(11, item.getQuantidade());
         assertEquals(1, encomenda.getHistorico().size());
@@ -232,7 +233,7 @@ class EncomendaTest {
         encomenda.conferirMateriais(RESPONSAVEL, ALTERACAO);
         encomenda.confirmarCiencia(0, RESPONSAVEL, ALTERACAO);
 
-        assertThrows(IllegalStateException.class, () -> encomenda.iniciarProducao(LIMITE_ALTERACAO));
+        assertThrows(RegraNegocioException.class, () -> encomenda.iniciarProducao(LIMITE_ALTERACAO));
         assertTrue(encomenda.getHistorico().isEmpty());
         encomenda.iniciarProducao(LIMITE_ALTERACAO.plusSeconds(1));
         assertEquals(StatusSolicitacaoAlteracao.EXPIRADA, solicitacao.getStatus());

@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.encomenda.enums.StatusEncomenda;
 import com.example.jonas_project.usuario.entity.Usuario;
@@ -60,7 +61,7 @@ public class ImpedimentoProducao {
     public void resolver(Instant quando) {
         Objects.requireNonNull(quando);
         if (!estaAberto() || quando.isBefore(registradoEm)) {
-            throw new IllegalStateException("O impedimento não pode ser resolvido nesse momento.");
+            throw new RegraNegocioException("O impedimento não pode ser resolvido nesse momento.");
         }
         resolvidoEm = quando;
     }
