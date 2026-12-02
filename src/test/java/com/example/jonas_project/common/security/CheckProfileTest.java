@@ -2,11 +2,13 @@ package com.example.jonas_project.common.security;
 
 import com.example.jonas_project.common.config.SegurancaConfig;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
+import com.example.jonas_project.usuario.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = CheckProfileTest.RotasFuncionario.class, properties = "app.jwt.segredo=segredo-de-teste-com-mais-de-32-bytes!!")
 @Import({SegurancaConfig.class, CheckProfileTest.RotasFuncionario.class})
 class CheckProfileTest {
+    @MockitoBean
+    UsuarioRepository usuarios;
 
     @RestController
     @CheckProfile(PerfilUsuario.FUNCIONARIO)

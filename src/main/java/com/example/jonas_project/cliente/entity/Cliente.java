@@ -14,6 +14,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
+import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
+
 @Entity
 @Table(name = "clientes")
 public class Cliente {
@@ -36,20 +38,12 @@ public class Cliente {
     }
 
     public Cliente(String nome, String contato) {
-        if (nome == null || nome.isBlank()) {
-            throw new DadosInvalidosException("Informe o nome do cliente.");
-        }
-
-        this.nome = nome.strip();
+        this.nome = texto(nome, "o nome do cliente", 255);
         atualizarContato(contato);
     }
 
     public void atualizarContato(String novoContato) {
-        if (novoContato == null || novoContato.isBlank()) {
-            throw new DadosInvalidosException("Informe um contato para o cliente.");
-        }
-
-        this.contato = novoContato.strip();
+        this.contato = texto(novoContato, "o contato do cliente", 255);
     }
 
     public void vincularConta(Usuario conta) {

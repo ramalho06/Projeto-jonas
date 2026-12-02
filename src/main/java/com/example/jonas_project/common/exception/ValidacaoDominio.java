@@ -7,11 +7,26 @@ public final class ValidacaoDominio {
     private ValidacaoDominio() {
     }
 
+    public static String texto(String valor, String campo, int limite) {
+        String resultado = texto(valor, campo);
+        if (resultado.length() > limite) {
+            throw new DadosInvalidosException("Informe " + campo + " com até " + limite + " caracteres.");
+        }
+        return resultado;
+    }
+
     public static String texto(String valor, String campo) {
         if (valor == null || valor.isBlank()) {
             throw new DadosInvalidosException("Informe " + campo + ".");
         }
         return valor.strip();
+    }
+
+    public static <T> T obrigatorio(T valor, String campo) {
+        if (valor == null) {
+            throw new DadosInvalidosException("Informe " + campo + ".");
+        }
+        return valor;
     }
 
     public static BigDecimal decimalNaoNegativo(BigDecimal valor, int escala, String campo) {
@@ -26,6 +41,14 @@ public final class ValidacaoDominio {
         } catch (ArithmeticException erro) {
             throw new DadosInvalidosException(campo + " admite até " + escala + " casas decimais.", erro);
         }
+    }
+
+    public static BigDecimal decimalComPrecisao(BigDecimal valor, int precisao, int escala, String campo) {
+        int digitosInteiros = precisao - escala;
+        if (valor != null && valor.compareTo(BigDecimal.ONE.scaleByPowerOfTen(digitosInteiros)) >= 0) {
+            throw new DadosInvalidosException(campo + " admite até " + digitosInteiros + " dígitos antes da vírgula.");
+        }
+        return decimalNaoNegativo(valor, escala, campo);
     }
 
     public static BigDecimal decimalPositivo(BigDecimal valor, int escala, String campo) {

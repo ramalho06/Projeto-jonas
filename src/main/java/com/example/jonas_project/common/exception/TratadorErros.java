@@ -9,6 +9,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class TratadorErros {
 
+    @ExceptionHandler(RecursoNaoEncontradoException.class)
+    ProblemDetail recursoNaoEncontrado(RecursoNaoEncontradoException erro) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, erro.getMessage());
+    }
+
     @ExceptionHandler(DadosInvalidosException.class)
     ProblemDetail dadosInvalidos(DadosInvalidosException erro) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, erro.getMessage());

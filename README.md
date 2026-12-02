@@ -12,10 +12,11 @@ pagamentos.
 ## Arquitetura
 
 O projeto adota um **monólito modular em Spring Boot com modelagem orientada
-ao domínio (DDD)**. O código é organizado por área do negócio em `acesso`,
-`clientes`, `encomendas`, `financeiro` e `estoque`. Os impedimentos de produção
-integram o domínio de encomendas.
-Cada área reúne as entidades, os tipos e as regras no seu pacote `dominio`.
+ao domínio (DDD)**. O código é organizado por área do negócio em `auth`,
+`usuario`, `cliente`, `encomenda`, `pagamento`, `material` e `custo`.
+Os módulos expostos pela API usam pacotes como `controller`, `dto`,
+`mapper`, `service` e `repository`. As entidades no pacote `entity`
+concentram as regras e transições de estado do domínio.
 
 Um único processo e um banco PostgreSQL simplificam a execução e a manutenção
 para uma equipe pequena. Essa estrutura permite coordenar em uma transação
@@ -37,6 +38,7 @@ O projeto utiliza **Java 21** e **Maven**. As dependências são gerenciadas pel
 - **Spring Boot Data JPA** (`spring-boot-starter-data-jpa`) — persistência e acesso a dados com JPA.
 - **Spring Boot Flyway** (`spring-boot-starter-flyway`) — gerenciamento de migrações do banco de dados.
 - **Spring Boot Security** (`spring-boot-starter-security`) — autenticação e segurança.
+- **OAuth2 Resource Server** (`spring-boot-starter-security-oauth2-resource-server`) — validação dos tokens JWT.
 - **Spring Boot Web MVC** (`spring-boot-starter-webmvc`) — criação da aplicação web e APIs HTTP.
 - **Flyway Database PostgreSQL** (`flyway-database-postgresql`) — suporte do Flyway ao PostgreSQL.
 - **PostgreSQL JDBC Driver** (`postgresql`) — conexão com o banco PostgreSQL (runtime).
@@ -68,6 +70,9 @@ No Linux ou macOS:
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/encomendas
 export SPRING_DATASOURCE_USERNAME=postgres
 export SPRING_DATASOURCE_PASSWORD='sua-senha-local'
+export SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+export SPRING_MVC_PROBLEMDETAILS_ENABLED=true
+export APP_JWT_SEGREDO="$(openssl rand -hex 32)"
 ./mvnw spring-boot:run
 ```
 
@@ -77,9 +82,81 @@ No PowerShell:
 $env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5432/encomendas'
 $env:SPRING_DATASOURCE_USERNAME = 'postgres'
 $env:SPRING_DATASOURCE_PASSWORD = 'sua-senha-local'
+$env:SPRING_JPA_HIBERNATE_DDL_AUTO = 'validate'
+$env:SPRING_MVC_PROBLEMDETAILS_ENABLED = 'true'
+$env:APP_JWT_SEGREDO = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 .\mvnw.cmd spring-boot:run
 ```
 
 Com o banco configurado, rode `./mvnw test` ou `.\mvnw.cmd test` para executar a
 suíte. Para executar somente os testes do domínio no PowerShell, use
 `.\mvnw.cmd '-Dtest=EncomendaTest' test`.
+
+## Demonstrar o MVP
+
+O [documento de mudanças do MVP](docs/mudancas-mvp.md) descreve o fluxo, as regras de negócio e os 19 commits da entrega.
+
+Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
+execução. O painel é servido pela própria aplicação e chama a API real.
+O navegador mantém o login em um cookie por até uma hora, inclusive ao
+recarregar a página. O botão **Sair** remove o cookie de autenticação.
+
+Para preparar uma conta interna num **banco local de demonstração**, use
+**Criar conta de cliente para testes** na tela de login. Em seguida, ajuste
+o perfil dessa conta pelo pgAdmin, no mesmo banco configurado na aplicação.
+Substitua o e-mail do exemplo pelo que usou no cadastro.
+
+```sql
+UPDATE usuarios
+SET perfil = 'FUNCIONARIO'
+WHERE email = 'demo@example.com' AND perfil = 'CLIENTE';
+```
+
+Entre com essa conta para executar o roteiro.
+
+As datas informadas no cadastro e na aprovação da encomenda devem ser de hoje
+ou futuras, conforme o calendário de Fortaleza.
+
+1. Em **Clientes**, informe nome e contato e cadastre um cliente.
+2. Em **Início**, selecione o cliente, informe o canal, a data solicitada e pelo menos um item. Ao salvar, a ficha abre na aba **Encomendas**, onde você pode consultar o histórico e filtrar por status.
+3. Na ficha, aprove a encomenda preenchendo preço e datas. O limite de alteração vale até o fim do dia informado, no horário de Fortaleza, enquanto a encomenda estiver aprovada. A data limite pode coincidir com a data do início planejado.
+4. Confirme a leitura da ficha e a conferência dos materiais. Inicie a produção e marque a encomenda como pronta.
+5. Registre um ou mais recebimentos até quitar o saldo. Registre a entrega ou a retirada.
+
+Para desistir de uma encomenda aprovada antes da entrega, abra **Cancelamento**
+na ficha e informe o motivo. O cancelamento encerra a encomenda e mantém os
+recebimentos registrados para consulta. Eventuais devoluções são tratadas à parte.
+
+### Rotas para testar no Insomnia
+
+Depois de fazer login, copie o campo `token` da resposta e use **Bearer Token**
+na aba de autenticação das rotas internas. Use o código retornado no cadastro
+da encomenda no lugar de `{codigo}`.
+
+| Método | Rota | Operação |
+| --- | --- | --- |
+| POST | `/auth/cadastro` | Criar uma conta com perfil `CLIENTE` |
+| POST | `/auth/login` | Receber o JWT |
+| POST | `/clientes` | Cadastrar nome e contato |
+| GET | `/clientes/listar` | Listar clientes |
+| GET | `/clientes/{id}` | Consultar um cliente |
+| POST | `/encomendas` | Cadastrar uma encomenda com itens |
+| GET | `/encomendas` | Listar encomendas |
+| GET | `/encomendas/{codigo}` | Consultar a ficha |
+| PATCH | `/encomendas/{codigo}/aprovacao` | Aprovar preço e planejamento. Envie `prazoPrometido`, `inicioPlanejadoEm` e `limiteAlteracao` no formato `AAAA-MM-DD`. |
+| PATCH | `/encomendas/{codigo}/preparo` | Confirmar a revisão em `alteracoesConsultadas` e a conferência de materiais |
+| PATCH | `/encomendas/{codigo}/producao` | Iniciar a produção |
+| PATCH | `/encomendas/{codigo}/pronta` | Marcar como pronta |
+| POST | `/encomendas/{codigo}/pagamentos` | Registrar valor, forma e `chaveOperacao` |
+| GET | `/encomendas/{codigo}/pagamentos` | Consultar os pagamentos e o saldo |
+| PATCH | `/encomendas/{codigo}/entrega` | Registrar a entrega com a modalidade `ENTREGA` ou `RETIRADA` |
+| PATCH | `/encomendas/{codigo}/cancelamento` | Cancelar uma encomenda aprovada e ainda não entregue. Recebe `justificativa`. |
+
+Nas rotas internas, a API responde com `401` quando o JWT está ausente ou
+inválido e com `403` quando o perfil é `CLIENTE`. Ao repetir um lançamento
+de pagamento, envie a mesma `chaveOperacao` com o mesmo valor e forma.
+
+A tela usa `POST /auth/sessao` para entrar e `DELETE /auth/sessao` para
+sair. Em operações de escrita com cookie, a tela envia o token de
+proteção retornado por `GET /auth/csrf`. No Insomnia, continue usando
+`POST /auth/login` e o cabeçalho Bearer Token.

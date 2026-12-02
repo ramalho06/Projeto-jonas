@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Celebra | Gestão de encomendas</title>
+    <link rel="stylesheet" href="/celebra.css">
+    <script src="/celebra.js" defer></script>
+</head>
+<body>
+<header class="barra">
+    <div class="largura barra-conteudo">
+        <a class="marca" href="/">Celebra</a>
+        <button id="sair" class="secundario" type="button" hidden>Sair</button>
+    </div>
+</header>
+<main class="largura">
+    <section id="acesso" class="acesso" aria-labelledby="titulo-acesso">
+        <h1 id="titulo-acesso">Gestão de encomendas</h1>
+        <p>Entre com sua conta de funcionário ou administrador.</p>
+        <form id="login">
+            <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
+            <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+            <button type="submit">Entrar</button>
+        </form>
+        <details>
+            <summary>Criar conta de cliente para testes</summary>
+            <p>A conta criada aqui tem perfil de cliente.</p>
+            <form id="cadastro">
+                <label>Nome <input name="nome" autocomplete="name" required maxlength="255"></label>
+                <label>E-mail <input name="email" type="email" autocomplete="email" required maxlength="255"></label>
+                <label>Senha <input name="senha" type="password" autocomplete="new-password" required></label>
+                <button type="submit">Criar conta</button>
+            </form>
+        </details>
+    </section>
+
+    <p id="mensagem" class="mensagem" role="status" hidden></p>
+
+    <section id="painel" aria-label="Painel interno" hidden>
+        <nav class="navegacao" aria-label="Gestão">
+            <button type="button" data-pagina="inicio" aria-pressed="true">Início</button>
+            <button type="button" data-pagina="clientes" aria-pressed="false">Clientes</button>
+            <button type="button" data-pagina="encomendas" aria-pressed="false">Encomendas</button>
+        </nav>
+
+        <section id="pagina-inicio" class="pagina">
+            <h1>Início</h1>
+            <form id="criar-encomenda" class="bloco formulario-inicio">
+                <h2>Nova encomenda</h2>
+                <label>Cliente <select name="clienteId" required></select></label>
+                <label>Canal de origem
+                    <select name="canalOrigem" required>
+                        <option value="WHATSAPP">WhatsApp</option>
+                        <option value="INSTAGRAM">Instagram</option>
+                        <option value="PRESENCIAL">Presencial</option>
+                        <option value="TELEFONE">Telefone</option>
+                        <option value="PORTAL">Portal</option>
+                    </select>
+                </label>
+                <label>Data solicitada <input name="dataSolicitada" type="date" required></label>
+                <fieldset>
+                    <legend>Itens</legend>
+                    <div id="itens-formulario"></div>
+                    <button id="adicionar-item" class="secundario" type="button">Adicionar outro item</button>
+                </fieldset>
+                <p id="encomenda-sem-cliente" hidden>Cadastre um cliente na aba Clientes para criar uma encomenda.</p>
+                <button id="salvar-encomenda" type="submit">Cadastrar encomenda</button>
+            </form>
+        </section>
+
+        <section id="pagina-clientes" class="pagina" hidden>
+            <h1>Clientes</h1>
+            <div class="colunas">
+                <form id="criar-cliente" class="bloco">
+                    <h2>Novo cliente</h2>
+                    <label>Nome <input name="nome" required maxlength="255"></label>
+                    <label>Contato <input name="contato" required maxlength="255"></label>
+                    <button type="submit">Cadastrar cliente</button>
+                </form>
+                <section aria-labelledby="titulo-clientes">
+                    <h2 id="titulo-clientes">Clientes cadastrados</h2>
+                    <div id="lista-clientes" class="lista"></div>
+                </section>
+            </div>
+        </section>
+
+        <section id="pagina-encomendas" class="pagina" hidden>
+            <h1>Encomendas</h1>
+            <div class="colunas">
+                <section aria-labelledby="titulo-encomendas">
+                    <h2 id="titulo-encomendas">Histórico de encomendas</h2>
+                    <label class="filtro-encomendas">Status
+                        <select id="filtro-status">
+                            <option value="">Todos os status</option>
+                            <option value="EM_ABERTO">Em aberto</option>
+                        </select>
+                    </label>
+                    <p id="encomendas-vazias" role="status" hidden></p>
+                    <div id="lista-encomendas" class="lista"></div>
+                </section>
+
+                <section id="ficha" class="bloco ficha" aria-labelledby="titulo-ficha">
+                    <h2 id="titulo-ficha" tabindex="-1">Ficha da encomenda</h2>
+                    <p id="ficha-vazia">Selecione uma encomenda da lista para consultar a ficha e atualizar o andamento.</p>
+                    <div id="ficha-conteudo" hidden>
+                        <div class="ficha-cabecalho">
+                            <h3 id="ficha-cliente"></h3>
+                            <p id="ficha-status" class="estado"></p>
+                        </div>
+                        <p id="ficha-codigo" class="codigo"></p>
+                        <dl id="ficha-dados"></dl>
+                        <h3>Itens</h3>
+                        <ul id="ficha-itens"></ul>
+
+                        <form id="aprovar" class="acao" hidden>
+                            <h3>Aprovar orçamento</h3>
+                            <div class="duas-colunas">
+                                <label>Preço bruto (R$) <input name="precoBruto" type="number" min="0" step="0.01" required></label>
+                                <label>Desconto (R$) <input name="desconto" type="number" min="0" value="0" step="0.01" required></label>
+                                <label>Prazo prometido <input name="prazoPrometido" type="date" required></label>
+                                <label>Início planejado <input name="inicioPlanejadoEm" type="date" required></label>
+                                <label>Limite de alteração <input name="limiteAlteracao" type="date" required></label>
+                            </div>
+                            <button type="submit">Aprovar encomenda</button>
+                        </form>
+
+                        <form id="preparo" class="acao" hidden>
+                            <h3>Confirmar preparo</h3>
+                            <label class="confirmacao"><input type="checkbox" required> Li os itens desta ficha e conferi os materiais.</label>
+                            <button type="submit">Confirmar preparo</button>
+                        </form>
+                        <form id="producao" class="acao" hidden>
+                            <h3>Produção</h3>
+                            <button type="submit">Iniciar produção</button>
+                        </form>
+                        <form id="pronta" class="acao" hidden>
+                            <h3>Produção</h3>
+                            <button type="submit">Marcar como pronta</button>
+                        </form>
+
+                        <section id="financeiro" class="acao" hidden>
+                            <h3>Pagamentos</h3>
+                            <dl id="pagamentos-dados"></dl>
+                            <ul id="pagamentos-lista"></ul>
+                            <form id="registrar-pagamento">
+                                <div class="duas-colunas">
+                                    <label>Valor recebido (R$) <input name="valor" type="number" min="0.01" step="0.01" required></label>
+                                    <label>Forma
+                                        <select name="forma" required>
+                                            <option value="PIX">Pix</option>
+                                            <option value="DINHEIRO">Dinheiro</option>
+                                            <option value="CARTAO">Cartão</option>
+                                            <option value="TRANSFERENCIA">Transferência</option>
+                                            <option value="OUTRA">Outra</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <button type="submit">Registrar recebimento</button>
+                            </form>
+                        </section>
+
+                        <form id="entrega" class="acao" hidden>
+                            <h3>Entrega</h3>
+                            <p id="entrega-pendente" hidden>Quite o saldo para registrar a entrega.</p>
+                            <label>Modalidade
+                                <select name="modalidade">
+                                    <option value="RETIRADA">Retirada</option>
+                                    <option value="ENTREGA">Entrega</option>
+                                </select>
+                            </label>
+                            <button type="submit">Registrar entrega</button>
+                        </form>
+                        <form id="cancelamento" class="acao" hidden>
+                            <h3>Cancelamento</h3>
+                            <label>Motivo do cancelamento
+                                <textarea name="justificativa" rows="2" required></textarea>
+                            </label>
+                            <button class="secundario" type="submit">Cancelar encomenda</button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </section>
+    </section>
+</main>
+<template id="modelo-item">
+    <div class="item-formulario">
+        <label>Produto <input name="tipoProduto" required maxlength="255"></label>
+        <label>Quantidade <input name="quantidade" type="number" min="1" max="2147483647" step="1" value="1" required></label>
+        <label class="linha-inteira">Personalização <textarea name="personalizacao" rows="2" required></textarea></label>
+        <button class="secundario remover-item" type="button">Remover item</button>
+    </div>
+</template>
+</body>
+</html>
