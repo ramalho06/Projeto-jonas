@@ -8,6 +8,6 @@ public final class UsuarioMapper {
     }
 
     public static UsuarioResponse paraResponse(Usuario usuario) {
-        return new UsuarioResponse(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil());
+        return new UsuarioResponse(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil(), usuario.isAtivo());
     }
 }

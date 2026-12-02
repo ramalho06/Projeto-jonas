@@ -16,10 +16,31 @@ let requisicaoFicha = 0;
 let encomendasCadastradas = [];
 
 function comunicar(texto, erro = false) {
-    const mensagem = elemento('mensagem');
+    // com um modal aberto, a mensagem precisa aparecer dentro dele
+    const mensagem = document.querySelector('dialog[open] .mensagem') || elemento('mensagem');
     mensagem.textContent = texto;
     mensagem.classList.toggle('erro', erro);
     mensagem.hidden = !texto;
+}
+
+// Aviso antes de qualquer mudança, reaproveitável em qualquer aba. Resolve true só se a pessoa confirmar.
+// Uso: if (!await confirmar('Cancelar a encomenda X?', 'Cancelar encomenda', true)) return;
+// perigo = true deixa o botão de confirmar vermelho (ações destrutivas, como desativar ou cancelar).
+function confirmar(texto, rotulo, perigo = false) {
+    const modal = elemento('modal-confirmacao');
+    elemento('texto-confirmacao').textContent = texto;
+    const botao = modal.querySelector('[value="confirmar"]');
+    botao.textContent = rotulo;
+    botao.classList.toggle('perigo-forte', perigo);
+    modal.returnValue = '';
+    modal.showModal();
+    return new Promise((resolve) => {
+        modal.addEventListener('close', () => resolve(modal.returnValue === 'confirmar'), { once: true });
+    });
+}
+
+function fecharModais() {
+    for (const modal of document.querySelectorAll('dialog[open]')) modal.close();
 }
 
 async function api(caminho, metodo = 'GET', corpo) {
@@ -91,7 +112,10 @@ function voltarAoLogin() {
     for (const id of ['ficha-dados', 'ficha-itens', 'lista-encomendas', 'lista-clientes', 'pagamentos-lista']) {
         elemento(id).replaceChildren();
     }
-    for (const id of ['login', 'criar-cliente', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
+    document.querySelector('[data-pagina="funcionarios"]').hidden = true;
+    fecharModais();
+    elemento('lista-funcionarios').replaceChildren();
+    for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
         elemento(id).reset();
     }
     reiniciarEncomenda();
@@ -297,7 +321,14 @@ async function atualizarEncomenda(sufixo, metodo, corpo, mensagem) {
 }
 
 async function carregarPainel() {
-    const [clientes, encomendas] = await Promise.all([api('/clientes/listar'), api('/encomendas')]);
+    const [usuario, clientes, encomendas] = await Promise.all([
+        api('/auth/sessao'), api('/clientes/listar'), api('/encomendas')
+    ]);
+    const administrador = usuario.perfil === 'ADMINISTRADOR';
+    // só esconde a aba; quem barra o funcionário é o 403 do backend
+    document.querySelector('[data-pagina="funcionarios"]').hidden = !administrador;
+    // a lista de funcionários não pode impedir o admin de entrar no painel
+    if (administrador) carregarFuncionarios().catch((erro) => comunicar(erro.message, true));
     mostrarClientes(clientes);
     mostrarEncomendas(encomendas);
     elemento('login').reset();
@@ -347,6 +378,132 @@ aoEnviar('criar-cliente', async (dados, formulario) => {
     formulario.reset();
     comunicar('Cliente cadastrado.');
 });
+
+let funcionarioEmEdicao;
+
+async function carregarFuncionarios() {
+    const filtro = new FormData(elemento('filtro-funcionarios'));
+    const parametros = new URLSearchParams();
+    if (filtro.get('nome').trim()) parametros.set('nome', filtro.get('nome').trim());
+    if (filtro.get('ativo')) parametros.set('ativo', filtro.get('ativo'));
+    const funcionarios = await api('/usuarios/funcionarios?' + parametros);
+    const lista = elemento('lista-funcionarios');
+    lista.replaceChildren(...funcionarios.map((funcionario) => {
+        const linha = criarElemento('div', '', 'registro');
+        const dados = criarElemento('div');
+        dados.append(criarElemento('strong', funcionario.nome), document.createElement('br'),
+            criarElemento('small', funcionario.email));
+        const acoes = criarElemento('div', '', 'acoes-registro');
+        acoes.append(criarElemento('span', funcionario.ativo ? 'Ativo' : 'Inativo', 'estado'), menuDoFuncionario(funcionario));
+        linha.append(dados, acoes);
+        return linha;
+    }));
+    elemento('funcionarios-vazios').hidden = funcionarios.length > 0;
+}
+
+// Menu "…" da linha: Editar abre o modal de edição; Desativar (em vermelho) ou Reativar pede confirmação.
+function menuDoFuncionario(funcionario) {
+    const menu = criarElemento('details', '', 'menu-acoes');
+    const abrir = criarElemento('summary', '…');
+    abrir.dataset.id = funcionario.id;
+    abrir.setAttribute('aria-label', 'Ações de ' + funcionario.nome);
+    const opcoes = criarElemento('div', '', 'menu-opcoes');
+    const editar = criarElemento('button', 'Editar');
+    const alternar = criarElemento('button', funcionario.ativo ? 'Desativar' : 'Reativar', funcionario.ativo ? 'perigo' : '');
+    for (const [botao, acao] of [[editar, abrirEdicaoFuncionario], [alternar, alterarSituacao]]) {
+        botao.type = 'button';
+        botao.addEventListener('click', () => {
+            menu.open = false;
+            abrir.focus(); // o modal devolve o foco aqui ao fechar
+            acao(funcionario);
+        });
+    }
+    opcoes.append(editar, alternar);
+    menu.append(abrir, opcoes);
+    return menu;
+}
+
+function abrirEdicaoFuncionario(funcionario) {
+    funcionarioEmEdicao = funcionario;
+    const formulario = elemento('editar-funcionario');
+    formulario.elements.nome.value = funcionario.nome;
+    formulario.elements.email.value = funcionario.email;
+    comunicar('');
+    elemento('modal-editar-funcionario').showModal();
+}
+
+// Fecha o modal, recarrega a lista e devolve o foco ao menu da mesma pessoa (ou à lista, se o filtro a escondeu).
+async function concluirEdicao(id, mensagem) {
+    fecharModais();
+    await carregarFuncionarios();
+    const lista = elemento('lista-funcionarios');
+    (lista.querySelector('[data-id="' + id + '"]') || lista).focus();
+    comunicar(mensagem);
+}
+
+aoEnviar('filtro-funcionarios', carregarFuncionarios);
+
+aoEnviar('criar-funcionario', async (dados, formulario) => {
+    const funcionario = await api('/usuarios/funcionarios', 'POST', dados);
+    formulario.reset();
+    fecharModais();
+    await carregarFuncionarios();
+    comunicar('Funcionário ' + funcionario.nome + ' cadastrado.');
+});
+
+aoEnviar('editar-funcionario', async (dados) => {
+    const funcionario = funcionarioEmEdicao;
+    const confirmado = await confirmar('Salvar as alterações de ' + funcionario.nome + '? Se o e-mail mudar, '
+        + 'o próximo login dessa conta passa a usar o novo e-mail.', 'Salvar alterações');
+    if (!confirmado) return;
+    const atualizado = await api('/usuarios/funcionarios/' + funcionario.id, 'PATCH', dados);
+    await concluirEdicao(funcionario.id, 'Dados de ' + atualizado.nome + ' atualizados.');
+});
+
+async function alterarSituacao(funcionario) {
+    const aviso = funcionario.ativo
+        ? 'Desativar ' + funcionario.nome + '? A conta perde o acesso ao painel na hora, mesmo no meio de uma tela.'
+        : 'Reativar ' + funcionario.nome + '? A conta volta a acessar o painel com a senha atual.';
+    if (!await confirmar(aviso, funcionario.ativo ? 'Desativar' : 'Reativar', funcionario.ativo)) return;
+    comunicar('');
+    try {
+        const atualizado = await api('/usuarios/funcionarios/' + funcionario.id + '/situacao', 'PATCH',
+            { ativo: !funcionario.ativo });
+        await concluirEdicao(funcionario.id,
+            'A conta de ' + atualizado.nome + (atualizado.ativo ? ' foi reativada.' : ' foi desativada e perdeu o acesso.'));
+    } catch (erro) {
+        comunicar(erro.message, true);
+    }
+}
+
+// Fecha o menu "…" aberto ao clicar fora, ao levar o foco para fora com Tab ou ao apertar Esc.
+// focusin (e não focusout): no Safari o clique não foca o botão, e o focusout fecharia o menu antes do clique.
+function fecharMenusFora(evento) {
+    for (const menu of document.querySelectorAll('.menu-acoes[open]')) {
+        if (!menu.contains(evento.target)) menu.open = false;
+    }
+}
+document.addEventListener('click', fecharMenusFora);
+document.addEventListener('focusin', fecharMenusFora);
+document.addEventListener('keydown', (evento) => {
+    const menu = document.querySelector('.menu-acoes[open]');
+    if (evento.key !== 'Escape' || !menu) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
+});
+
+elemento('abrir-funcionario').addEventListener('click', () => {
+    comunicar('');
+    elemento('modal-funcionario').showModal();
+});
+for (const id of ['modal-funcionario', 'modal-editar-funcionario']) {
+    const modal = elemento(id);
+    modal.querySelector('[data-fechar]').addEventListener('click', () => modal.close());
+    modal.addEventListener('close', () => {
+        modal.querySelector('form').reset();
+        modal.querySelector('.mensagem').hidden = true;
+    });
+}
 
 aoEnviar('criar-encomenda', async (dados) => {
     const itens = [...elemento('itens-formulario').children].map((item) => ({

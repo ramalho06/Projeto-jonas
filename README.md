@@ -64,6 +64,12 @@ vazio chamado `encomendas` e use um usuário com permissão para criar tabelas
 nesse banco. O Flyway aplica as migrações e o Hibernate valida o
 esquema na inicialização.
 
+A migração V8 cria a extensão `unaccent`, usada na busca de funcionários sem
+acento. Ela vem no pacote contrib do PostgreSQL, que já acompanha o Homebrew e
+a imagem Docker oficial. Para criá-la, o usuário da aplicação precisa ser dono
+do banco (PostgreSQL 13 ou mais novo). Se não for, peça a um administrador
+para rodar `create extension unaccent;` no banco antes de iniciar a aplicação.
+
 No Linux ou macOS:
 
 ```bash
@@ -95,6 +101,8 @@ suíte. Para executar somente os testes do domínio no PowerShell, use
 ## Demonstrar o MVP
 
 O [documento de mudanças do MVP](docs/mudancas-mvp.md) descreve o fluxo, as regras de negócio e os 19 commits da entrega.
+
+O [documento de gestão de funcionários](docs/gestao-funcionarios.md) descreve o cadastro, a busca, a edição e a desativação de funcionários pelo administrador.
 
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
@@ -137,6 +145,11 @@ da encomenda no lugar de `{codigo}`.
 | --- | --- | --- |
 | POST | `/auth/cadastro` | Criar uma conta com perfil `CLIENTE` |
 | POST | `/auth/login` | Receber o JWT |
+| GET | `/auth/sessao` | Consultar o usuário logado e seu perfil |
+| POST | `/usuarios/funcionarios` | Criar uma conta com perfil `FUNCIONARIO`. Só `ADMINISTRADOR`. Recebe `nome`, `email` e `senha`. |
+| PATCH | `/usuarios/funcionarios/{id}` | Alterar `nome` e `email` de um funcionário. Só `ADMINISTRADOR`. Segue as mesmas regras do cadastro, inclusive `409` para e-mail já usado. |
+| PATCH | `/usuarios/funcionarios/{id}/situacao` | Ativar ou desativar um funcionário. Só `ADMINISTRADOR`. Recebe `ativo` (`true` ou `false`). A conta desativada perde o acesso na próxima requisição. |
+| GET | `/usuarios/funcionarios?nome=&ativo=` | Listar funcionários. Só `ADMINISTRADOR`. Os dois filtros são opcionais: `nome` busca por trecho sem diferenciar maiúsculas e `ativo` aceita `true` ou `false`. |
 | POST | `/clientes` | Cadastrar nome e contato |
 | GET | `/clientes/listar` | Listar clientes |
 | GET | `/clientes/{id}` | Consultar um cliente |
@@ -153,7 +166,8 @@ da encomenda no lugar de `{codigo}`.
 | PATCH | `/encomendas/{codigo}/cancelamento` | Cancelar uma encomenda aprovada e ainda não entregue. Recebe `justificativa`. |
 
 Nas rotas internas, a API responde com `401` quando o JWT está ausente ou
-inválido e com `403` quando o perfil é `CLIENTE`. Ao repetir um lançamento
+inválido e com `403` quando o perfil é `CLIENTE`. O cadastro e a listagem de
+funcionários respondem `403` também para `FUNCIONARIO`. Ao repetir um lançamento
 de pagamento, envie a mesma `chaveOperacao` com o mesmo valor e forma.
 
 A tela usa `POST /auth/sessao` para entrar e `DELETE /auth/sessao` para
