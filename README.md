@@ -102,6 +102,8 @@ suíte. Para executar somente os testes do domínio no PowerShell, use
 
 O [documento de mudanças do MVP](docs/mudancas-mvp.md) descreve o fluxo, as regras de negócio e os 19 commits da entrega.
 
+O [documento de gestão de funcionários](docs/gestao-funcionarios.md) descreve o cadastro, a busca, a edição e a desativação de funcionários pelo administrador.
+
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
 O navegador mantém o login em um cookie por até uma hora, inclusive ao
