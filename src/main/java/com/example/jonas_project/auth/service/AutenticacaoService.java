@@ -47,20 +47,38 @@ public class AutenticacaoService {
     /** Cadastro público: sempre cria conta de perfil CLIENTE, sem vínculo com um Cliente. */
     @Transactional
     public Usuario cadastrar(String nome, String email, String senha) {
+        return criarConta(nome, email, senha, PerfilUsuario.CLIENTE);
+    }
+
+    @Transactional(readOnly = true)
+    public Usuario buscarAtivo(Long id) {
+        return usuarios.buscarAtivo(id);
+    }
+
+    private Usuario criarConta(String nome, String email, String senha, PerfilUsuario perfil) {
         if (senha == null || senha.length() < TAMANHO_MINIMO_SENHA || senha.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES_SENHA) {
             throw new DadosInvalidosException("A senha deve ter entre " + TAMANHO_MINIMO_SENHA + " e " + MAXIMO_BYTES_SENHA + " caracteres (acentos contam em dobro).");
         }
         String nomeValidado = texto(nome, "o nome do usuário", TAMANHO_MAXIMO_CAMPO);
+        String emailValidado = validarEmail(email);
+        if (usuarios.existsByEmail(emailValidado)) {
+            throw emailJaCadastrado();
+        }
+        return salvarComEmailUnico(new Usuario(nomeValidado, emailValidado, passwordEncoder.encode(senha), perfil));
+    }
+
+    private static String validarEmail(String email) {
         String emailValidado = texto(normalizarEmail(email), "o e-mail", TAMANHO_MAXIMO_CAMPO);
         if (!FORMATO_EMAIL.matcher(emailValidado).matches()) {
             throw new DadosInvalidosException("Informe um e-mail válido.");
         }
-        if (usuarios.existsByEmail(emailValidado)) {
-            throw emailJaCadastrado();
-        }
+        return emailValidado;
+    }
+
+    private Usuario salvarComEmailUnico(Usuario usuario) {
         try {
-            // flush aqui para a violação do unique de e-mail (cadastros simultâneos) estourar dentro do try
-            return usuarios.saveAndFlush(new Usuario(nomeValidado, emailValidado, passwordEncoder.encode(senha), PerfilUsuario.CLIENTE));
+            // flush aqui para a violação do unique de e-mail (gravações simultâneas) estourar dentro do try
+            return usuarios.saveAndFlush(usuario);
         } catch (DataIntegrityViolationException erro) {
             if (erro.getCause() instanceof ConstraintViolationException violacao
                     && "usuarios_email_key".equals(violacao.getConstraintName())) {
@@ -68,11 +86,6 @@ public class AutenticacaoService {
             }
             throw erro;
         }
-    }
-
-    @Transactional(readOnly = true)
-    public Usuario buscarAtivo(Long id) {
-        return usuarios.buscarAtivo(id);
     }
 
     private static ResponseStatusException emailJaCadastrado() {
