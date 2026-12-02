@@ -18,7 +18,6 @@ import com.example.jonas_project.encomenda.repository.EncomendaRepository;
 import com.example.jonas_project.pagamento.service.PagamentoService;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,7 +50,7 @@ public class EncomendaService {
         }
 
         Cliente cliente = clientes.buscarPorId(obrigatorio(requisicao.clienteId(), "o cliente"));
-        Usuario responsavel = buscarUsuarioAtivo(responsavelId);
+        Usuario responsavel = usuarios.buscarAtivo(responsavelId);
         List<ItemEncomenda> itens = requisicao.itens().stream().map(this::criarItem).toList();
         Encomenda encomenda = new Encomenda("ENC-" + UUID.randomUUID(), cliente, responsavel,
                 obrigatorio(requisicao.canalOrigem(), "o canal de origem"),
@@ -74,19 +73,19 @@ public class EncomendaService {
 
     @Transactional
     public EncomendaResponse aprovar(String codigo, AprovarEncomendaRequest requisicao, Long autorId) {
-        Encomenda encomenda = buscarParaAtualizar(codigo);
+        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
         encomenda.aprovar(requisicao.precoBruto(), requisicao.desconto(),
                 obrigatorio(requisicao.prazoPrometido(), "o prazo prometido"),
                 obrigatorio(requisicao.inicioPlanejadoEm(), "o início planejado"),
                 obrigatorio(requisicao.limiteAlteracao(), "o limite para alterações"),
-                buscarUsuarioAtivo(autorId), Instant.now());
+                usuarios.buscarAtivo(autorId), Instant.now());
         return EncomendaMapper.paraResponse(encomenda);
     }
 
     @Transactional
     public EncomendaResponse confirmarPreparo(String codigo, Integer alteracoesConsultadas, Long autorId) {
-        Encomenda encomenda = buscarParaAtualizar(codigo);
-        Usuario autor = buscarUsuarioAtivo(autorId);
+        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
+        Usuario autor = usuarios.buscarAtivo(autorId);
         Instant agora = Instant.now();
         encomenda.confirmarCiencia(obrigatorio(alteracoesConsultadas, "o número de alterações consultadas"), autor, agora);
         encomenda.conferirMateriais(autor, agora);
@@ -95,47 +94,37 @@ public class EncomendaService {
 
     @Transactional
     public EncomendaResponse iniciarProducao(String codigo) {
-        Encomenda encomenda = buscarParaAtualizar(codigo);
+        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
         encomenda.iniciarProducao(Instant.now());
         return EncomendaMapper.paraResponse(encomenda);
     }
 
     @Transactional
     public EncomendaResponse marcarPronta(String codigo) {
-        Encomenda encomenda = buscarParaAtualizar(codigo);
+        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
         encomenda.marcarPronta();
         return EncomendaMapper.paraResponse(encomenda);
     }
 
     @Transactional
     public EncomendaResponse registrarEntrega(String codigo, ModalidadeEntrega modalidade, Long autorId) {
-        Encomenda encomenda = buscarParaAtualizar(codigo);
+        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
         if (encomenda.getStatus() != StatusEncomenda.PRONTA) {
             throw new RegraNegocioException("A encomenda precisa estar pronta para registrar a entrega.");
         }
-        encomenda.registrarEntrega(buscarUsuarioAtivo(autorId), Instant.now(),
+        encomenda.registrarEntrega(usuarios.buscarAtivo(autorId), Instant.now(),
                 obrigatorio(modalidade, "a modalidade de entrega"), pagamentos.saldoEmAberto(encomenda));
         return EncomendaMapper.paraResponse(encomenda);
     }
 
     @Transactional
     public EncomendaResponse cancelar(String codigo, String justificativa, Long autorId) {
-        Encomenda encomenda = buscarParaAtualizar(codigo);
+        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
         if (encomenda.getStatus() == StatusEncomenda.PENDENTE) {
             throw new RegraNegocioException("A encomenda precisa ter sido aprovada para cancelar.");
         }
-        encomenda.cancelar(buscarUsuarioAtivo(autorId), justificativa, Instant.now());
+        encomenda.cancelar(usuarios.buscarAtivo(autorId), justificativa, Instant.now());
         return EncomendaMapper.paraResponse(encomenda);
-    }
-
-    private Encomenda buscarParaAtualizar(String codigo) {
-        return encomendas.buscarParaAtualizar(codigo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda não encontrada."));
-    }
-
-    private Usuario buscarUsuarioAtivo(Long id) {
-        return usuarios.findById(id).filter(Usuario::isAtivo)
-                .orElseThrow(() -> new AccessDeniedException("A conta não está ativa."));
     }
 
     private ItemEncomenda criarItem(CriarEncomendaRequest.Item dados) {

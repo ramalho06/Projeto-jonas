@@ -1,5 +1,6 @@
 package com.example.jonas_project.encomenda.repository;
 
+import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -18,5 +19,10 @@ public interface EncomendaRepository extends JpaRepository<Encomenda, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Encomenda e where e.codigo = :codigo")
-    Optional<Encomenda> buscarParaAtualizar(String codigo);
+    Optional<Encomenda> travarPorCodigo(String codigo);
+
+    default Encomenda buscarParaAtualizar(String codigo) {
+        return travarPorCodigo(codigo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda não encontrada."));
+    }
 }

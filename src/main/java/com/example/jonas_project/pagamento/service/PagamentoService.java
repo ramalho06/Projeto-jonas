@@ -14,7 +14,6 @@ import com.example.jonas_project.pagamento.mapper.PagamentoMapper;
 import com.example.jonas_project.pagamento.repository.PagamentoRepository;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,10 +39,8 @@ public class PagamentoService {
 
     @Transactional
     public PagamentoResponse registrar(String codigo, RegistrarPagamentoRequest requisicao, Long autorId) {
-        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda não encontrada."));
-        Usuario autor = usuarios.findById(autorId).filter(Usuario::isAtivo)
-                .orElseThrow(() -> new AccessDeniedException("A conta não está ativa."));
+        Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
+        Usuario autor = usuarios.buscarAtivo(autorId);
         String chave = texto(requisicao.chaveOperacao(), "a chave da operação", 255);
         BigDecimal valor = decimalComPrecisao(requisicao.valor(), 15, 2, "O valor do recebimento");
         FormaPagamento forma = obrigatorio(requisicao.forma(), "a forma de pagamento");
