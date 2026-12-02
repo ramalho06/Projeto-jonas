@@ -1,6 +1,7 @@
 package com.example.jonas_project.auth.service;
 
 import com.example.jonas_project.common.exception.DadosInvalidosException;
+import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
 import com.example.jonas_project.usuario.entity.PerfilUsuario;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
@@ -47,12 +48,48 @@ class AutenticacaoServiceTest {
         when(usuarios.findById(any())).thenAnswer(i -> banco.values().stream()
                 .filter(usuario -> usuario.getId().equals(i.getArgument(0)))
                 .findFirst());
+        when(usuarios.buscarFuncionario(any())).thenCallRealMethod();
         when(usuarios.saveAndFlush(any())).thenAnswer(i -> {
             Usuario u = i.getArgument(0);
-            ReflectionTestUtils.setField(u, "id", (long) banco.size() + 1);
+            if (u.getId() == null) {
+                ReflectionTestUtils.setField(u, "id", (long) banco.size() + 1);
+            }
+            banco.values().remove(u);
             banco.put(u.getEmail(), u);
             return u;
         });
+    }
+
+    @Test
+    void cadastroDeFuncionarioCriaPerfilFuncionarioComAsMesmasValidacoes() {
+        Usuario usuario = service.cadastrarFuncionario("Bia", "Bia@Example.com", "senha-forte");
+
+        assertEquals(PerfilUsuario.FUNCIONARIO, usuario.getPerfil());
+        assertEquals("FUNCIONARIO", decoder.decode(service.login("bia@example.com", "senha-forte")).getClaimAsString("scope"));
+        assertThrows(DadosInvalidosException.class, () -> service.cadastrarFuncionario("Bia", "outra@example.com", "curta"));
+        ResponseStatusException duplicado = assertThrows(ResponseStatusException.class,
+                () -> service.cadastrarFuncionario("Bia", "bia@example.com", "senha-forte"));
+        assertEquals(HttpStatus.CONFLICT, duplicado.getStatusCode());
+    }
+
+    @Test
+    void atualizacaoDeFuncionarioValidaDadosEEmailUnico() {
+        Usuario funcionario = service.cadastrarFuncionario("Bia", "bia@example.com", "senha-forte");
+        Usuario cliente = service.cadastrar("Caio", "caio@example.com", "senha-forte");
+
+        service.atualizarFuncionario(funcionario.getId(), " Beatriz ", "Beatriz@Example.com");
+        assertEquals("Beatriz", funcionario.getNome());
+        assertEquals("beatriz@example.com", funcionario.getEmail());
+        service.atualizarFuncionario(funcionario.getId(), "Beatriz Souza", "beatriz@example.com");
+
+        ResponseStatusException duplicado = assertThrows(ResponseStatusException.class,
+                () -> service.atualizarFuncionario(funcionario.getId(), "Beatriz", "caio@example.com"));
+        assertEquals(HttpStatus.CONFLICT, duplicado.getStatusCode());
+        assertThrows(DadosInvalidosException.class,
+                () -> service.atualizarFuncionario(funcionario.getId(), "Beatriz", "sem-arroba"));
+        assertThrows(RecursoNaoEncontradoException.class,
+                () -> service.atualizarFuncionario(cliente.getId(), "Outro", "outro@example.com"));
+        assertEquals("caio@example.com", cliente.getEmail());
     }
 
     @Test

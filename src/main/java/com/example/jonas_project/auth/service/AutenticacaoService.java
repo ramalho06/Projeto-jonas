@@ -50,6 +50,25 @@ public class AutenticacaoService {
         return criarConta(nome, email, senha, PerfilUsuario.CLIENTE);
     }
 
+    /** Cadastro interno: o controller restringe ao ADMINISTRADOR. */
+    @Transactional
+    public Usuario cadastrarFuncionario(String nome, String email, String senha) {
+        return criarConta(nome, email, senha, PerfilUsuario.FUNCIONARIO);
+    }
+
+    /** Nome e e-mail passam pelas mesmas regras do cadastro; o controller restringe ao ADMINISTRADOR. */
+    @Transactional
+    public Usuario atualizarFuncionario(Long id, String nome, String email) {
+        Usuario funcionario = usuarios.buscarFuncionario(id);
+        String nomeValidado = texto(nome, "o nome do usuário", TAMANHO_MAXIMO_CAMPO);
+        String emailValidado = validarEmail(email);
+        if (!emailValidado.equals(funcionario.getEmail()) && usuarios.existsByEmail(emailValidado)) {
+            throw emailJaCadastrado();
+        }
+        funcionario.alterarDados(nomeValidado, emailValidado);
+        return salvarComEmailUnico(funcionario);
+    }
+
     @Transactional(readOnly = true)
     public Usuario buscarAtivo(Long id) {
         return usuarios.buscarAtivo(id);

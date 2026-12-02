@@ -74,6 +74,11 @@ public class Usuario {
         senhaCodificada = texto(novaSenhaCodificada, "a senha codificada");
     }
 
+    public void alterarDados(String novoNome, String novoEmail) {
+        nome = texto(novoNome, "o nome do usuário");
+        email = texto(novoEmail, "o e-mail").toLowerCase(Locale.ROOT);
+    }
+
     public void ativar() {
         ativo = true;
     }
