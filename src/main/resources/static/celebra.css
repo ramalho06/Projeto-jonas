@@ -44,6 +44,32 @@ summary { cursor: pointer; color: var(--acao); font-weight: 650; margin-bottom: 
 .formulario-inicio { max-width: 36rem; }
 .formulario-inicio p { margin: 0; }
 .filtro-encomendas { max-width: 18rem; margin-bottom: .85rem; }
+.cabecalho-pagina { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .85rem; }
+.cabecalho-pagina h1 { margin: 0; }
+.filtros { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+dialog { width: min(30rem, calc(100% - 2rem)); border: 1px solid var(--linha); border-radius: 12px; padding: 1.5rem; color: var(--texto); }
+dialog::backdrop { background: rgb(29 37 59 / .45); }
+.acoes-registro { display: flex; align-items: center; gap: .6rem; flex-shrink: 0; }
+.menu-acoes { position: relative; }
+.menu-acoes > summary {
+    list-style: none; cursor: pointer; padding: .2rem .7rem; border-radius: 6px;
+    font-weight: 800; letter-spacing: .05em; color: var(--suave);
+}
+.menu-acoes > summary::-webkit-details-marker { display: none; }
+.menu-acoes > summary:hover, .menu-acoes[open] > summary { background: var(--selecao); color: var(--acao); }
+.menu-opcoes {
+    position: absolute; right: 0; top: calc(100% + .25rem); z-index: 10; display: grid; min-width: 10rem;
+    padding: .3rem; background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px;
+    box-shadow: 0 6px 18px rgb(29 37 59 / .14);
+}
+.menu-opcoes button { background: transparent; color: var(--texto); text-align: left; }
+.menu-opcoes button:hover { background: var(--selecao); }
+.menu-opcoes .perigo { color: var(--erro); }
+.menu-opcoes .perigo:hover { background: #fff0ee; }
+.perigo-forte { background: var(--erro); }
+.perigo-forte:hover { background: #74231f; }
+.confirmacao-modal { width: min(26rem, calc(100% - 2rem)); }
+.acoes-modal { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
 
 form { display: grid; gap: .85rem; align-content: start; }
 form h2, form h3 { margin-bottom: 0; }

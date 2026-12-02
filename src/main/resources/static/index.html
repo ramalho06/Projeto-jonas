@@ -42,6 +42,7 @@
             <button type="button" data-pagina="inicio" aria-pressed="true">Início</button>
             <button type="button" data-pagina="clientes" aria-pressed="false">Clientes</button>
             <button type="button" data-pagina="encomendas" aria-pressed="false">Encomendas</button>
+            <button type="button" data-pagina="funcionarios" aria-pressed="false" hidden>Funcionários</button>
         </nav>
 
         <section id="pagina-inicio" class="pagina">
@@ -83,6 +84,54 @@
                     <div id="lista-clientes" class="lista"></div>
                 </section>
             </div>
+        </section>
+
+        <section id="pagina-funcionarios" class="pagina" hidden>
+            <div class="cabecalho-pagina">
+                <h1>Funcionários</h1>
+                <button id="abrir-funcionario" type="button">Novo funcionário</button>
+            </div>
+            <form id="filtro-funcionarios" class="filtros" role="search">
+                <label>Nome <input name="nome" type="search" maxlength="255"></label>
+                <label>Situação
+                    <select name="ativo">
+                        <option value="">Todos</option>
+                        <option value="true">Ativos</option>
+                        <option value="false">Inativos</option>
+                    </select>
+                </label>
+                <button class="secundario" type="submit">Filtrar</button>
+            </form>
+            <p id="funcionarios-vazios" role="status" hidden>Nenhum funcionário encontrado.</p>
+            <div id="lista-funcionarios" class="lista" tabindex="-1" aria-label="Funcionários cadastrados"></div>
+
+            <dialog id="modal-funcionario" aria-labelledby="titulo-modal-funcionario">
+                <form id="criar-funcionario">
+                    <h2 id="titulo-modal-funcionario">Novo funcionário</h2>
+                    <p>A conta criada aqui tem perfil de funcionário e acessa o painel interno.</p>
+                    <p class="mensagem" role="alert" hidden></p>
+                    <label>Nome <input name="nome" autocomplete="off" required maxlength="255"></label>
+                    <label>E-mail <input name="email" type="email" autocomplete="off" required maxlength="255"></label>
+                    <label>Senha inicial <input name="senha" type="password" autocomplete="new-password" required minlength="8"></label>
+                    <div class="acoes-modal">
+                        <button class="secundario" type="button" data-fechar>Cancelar</button>
+                        <button type="submit">Cadastrar funcionário</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="modal-editar-funcionario" aria-labelledby="titulo-editar-funcionario">
+                <form id="editar-funcionario">
+                    <h2 id="titulo-editar-funcionario">Dados do funcionário</h2>
+                    <p class="mensagem" role="alert" hidden></p>
+                    <label>Nome <input name="nome" autocomplete="off" required maxlength="255"></label>
+                    <label>E-mail <input name="email" type="email" autocomplete="off" required maxlength="255"></label>
+                    <div class="acoes-modal">
+                        <button class="secundario" type="button" data-fechar>Cancelar</button>
+                        <button type="submit">Salvar alterações</button>
+                    </div>
+                </form>
+            </dialog>
         </section>
 
         <section id="pagina-encomendas" class="pagina" hidden>
@@ -184,6 +233,19 @@
         </section>
     </section>
 </main>
+
+<!-- Confirmação compartilhada: fica fora das páginas para funcionar em qualquer aba (ver confirmar() em celebra.js). -->
+<dialog id="modal-confirmacao" class="confirmacao-modal" aria-labelledby="titulo-confirmacao" aria-describedby="texto-confirmacao">
+    <form method="dialog">
+        <h2 id="titulo-confirmacao">Confirmar mudança</h2>
+        <p id="texto-confirmacao"></p>
+        <div class="acoes-modal">
+            <button class="secundario" value="cancelar">Cancelar</button>
+            <button value="confirmar"></button>
+        </div>
+    </form>
+</dialog>
+
 <template id="modelo-item">
     <div class="item-formulario">
         <label>Produto <input name="tipoProduto" required maxlength="255"></label>
