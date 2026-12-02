@@ -36,14 +36,10 @@ public final class ValidacaoDominio {
         if (valor.signum() < 0) {
             throw new DadosInvalidosException(campo + " deve ser maior ou igual a zero.");
         }
-        String mensagem = campo + " admite até " + escala + " casas decimais.";
         try {
-            if (valor.stripTrailingZeros().scale() > escala) {
-                throw new DadosInvalidosException(mensagem);
-            }
             return valor.setScale(escala, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException erro) {
-            throw new DadosInvalidosException(mensagem, erro);
+            throw new DadosInvalidosException(campo + " admite até " + escala + " casas decimais.", erro);
         }
     }
 
