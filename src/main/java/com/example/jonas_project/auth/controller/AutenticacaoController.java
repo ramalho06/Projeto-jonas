@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,6 +49,11 @@ public class AutenticacaoController {
     @GetMapping("/csrf")
     public CsrfToken csrf(CsrfToken token) {
         return token;
+    }
+
+    @GetMapping("/sessao")
+    public UsuarioResponse sessaoAtual(@AuthenticationPrincipal Jwt jwt) {
+        return UsuarioMapper.paraResponse(autenticacao.buscarAtivo(Long.valueOf(jwt.getSubject())));
     }
 
     @PostMapping("/sessao")

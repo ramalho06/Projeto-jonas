@@ -70,6 +70,11 @@ public class AutenticacaoService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public Usuario buscarAtivo(Long id) {
+        return usuarios.buscarAtivo(id);
+    }
+
     private static ResponseStatusException emailJaCadastrado() {
         return new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado.");
     }
