@@ -8,6 +8,12 @@ const statusEncomenda = {
     PENDENTE: 'Pendente', APROVADA: 'Aprovada', REPROVADA: 'Reprovada',
     EM_PRODUCAO: 'Em produção', PRONTA: 'Pronta', ENTREGUE: 'Entregue', CANCELADA: 'Cancelada'
 };
+const canais = { WHATSAPP: 'WhatsApp', INSTAGRAM: 'Instagram', PRESENCIAL: 'Presencial', TELEFONE: 'Telefone', PORTAL: 'Portal' };
+// rótulos das mudanças de status no período, na ordem do fluxo
+const mudancasDoPeriodo = {
+    APROVADA: 'Aprovadas', EM_PRODUCAO: 'Em produção', PRONTA: 'Prontas', ENTREGUE: 'Entregues',
+    CANCELADA: 'Canceladas', REPROVADA: 'Reprovadas'
+};
 const formas = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRA: 'Outra' };
 
 let fichaAtual;
@@ -134,8 +140,14 @@ function voltarAoLogin() {
     }
     document.querySelector('[data-pagina="funcionarios"]').hidden = true;
     fecharModais();
+    for (const id of ['cartoes-movimento', 'cartoes-valores', 'lista-canais', 'lista-situacao']) {
+        elemento(id).replaceChildren();
+    }
+    elemento('bloco-valores').hidden = true;
+    elemento('periodo-indicadores').textContent = '';
+    periodoEscolhido = false;
     elemento('lista-funcionarios').replaceChildren();
-    for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
+    for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'filtro-indicadores', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
         elemento(id).reset();
     }
     materiaisCadastrados = [];
@@ -280,7 +292,8 @@ function formatarData(data) {
 
 function atualizarDatasMinimas() {
     const hoje = calendarioOperacao.format(new Date());
-    for (const campo of document.querySelectorAll('input[type="date"]')) {
+    // os campos marcados (como o período do painel) aceitam datas passadas
+    for (const campo of document.querySelectorAll('input[type="date"]:not([data-qualquer-data])')) {
         campo.min = hoje;
     }
 }
@@ -374,6 +387,64 @@ async function atualizarEncomenda(sufixo, metodo, corpo, mensagem) {
     comunicar(mensagem);
 }
 
+function cartao(rotulo, valor) {
+    const novo = criarElemento('div', '', 'cartao');
+    novo.append(criarElemento('span', rotulo), criarElemento('strong', String(valor)));
+    return novo;
+}
+
+// Barras horizontais proporcionais ao maior valor da lista; o número fica escrito ao lado.
+function mostrarBarras(lista, linhas, vazio) {
+    const maior = Math.max(1, ...linhas.map(({ quantidade }) => quantidade));
+    lista.replaceChildren(...linhas.map(({ rotulo, quantidade }) => {
+        const linha = criarElemento('div', '', 'barra');
+        const trilho = criarElemento('span', '', 'trilho');
+        const preenchido = criarElemento('span', '', 'preenchido');
+        preenchido.style.width = (quantidade / maior * 100) + '%';
+        trilho.append(preenchido);
+        trilho.setAttribute('aria-hidden', 'true');
+        linha.append(criarElemento('span', rotulo), trilho, criarElemento('strong', String(quantidade)));
+        return linha;
+    }));
+    if (!linhas.length) lista.append(criarElemento('p', vazio));
+}
+
+// Enquanto ninguém aplica um filtro, a API decide o período (últimos 30 dias), que avança com o calendário.
+let periodoEscolhido = false;
+
+async function carregarIndicadores() {
+    const formulario = elemento('filtro-indicadores');
+    const parametros = new URLSearchParams();
+    if (periodoEscolhido) {
+        parametros.set('inicio', formulario.elements.inicio.value);
+        parametros.set('fim', formulario.elements.fim.value);
+    }
+    const dados = await api('/indicadores?' + parametros);
+    formulario.elements.inicio.value = dados.inicio;
+    formulario.elements.fim.value = dados.fim;
+    elemento('periodo-indicadores').textContent =
+        'Período de ' + formatarData(dados.inicio) + ' a ' + formatarData(dados.fim) + '.';
+
+    elemento('cartoes-movimento').replaceChildren(cartao('Cadastradas', dados.cadastradas),
+        ...Object.entries(mudancasDoPeriodo).map(([status, rotulo]) => cartao(rotulo, dados.mudancasDeStatus[status])));
+
+    // a API só manda valores para o administrador
+    elemento('bloco-valores').hidden = !dados.valores;
+    if (dados.valores) {
+        const { vendido, recebido, valorMedioPorPedido } = dados.valores;
+        elemento('cartoes-valores').replaceChildren(cartao('Vendido (aprovado)', moeda.format(vendido)),
+            cartao('Recebido', moeda.format(recebido)),
+            cartao('Valor médio por pedido', valorMedioPorPedido === null ? '—' : moeda.format(valorMedioPorPedido)));
+    }
+
+    mostrarBarras(elemento('lista-canais'),
+        dados.canais.map(({ canal, quantidade }) => ({ rotulo: canais[canal], quantidade })),
+        'Nenhuma encomenda cadastrada no período.');
+    mostrarBarras(elemento('lista-situacao'),
+        Object.entries(dados.situacaoAtual).map(([status, quantidade]) => ({ rotulo: statusEncomenda[status], quantidade })),
+        'Nenhuma encomenda cadastrada.');
+}
+
 async function carregarPainel() {
     const [usuario, clientes, encomendas, materiais] = await Promise.all([
         api('/auth/sessao'), api('/clientes/listar'), api('/encomendas'), api('/materiais')
@@ -383,6 +454,7 @@ async function carregarPainel() {
     document.querySelector('[data-pagina="funcionarios"]').hidden = !administrador;
     // a lista de funcionários não pode impedir o admin de entrar no painel
     if (administrador) carregarFuncionarios().catch((erro) => comunicar(erro.message, true));
+    carregarIndicadores().catch((erro) => comunicar(erro.message, true));
     mostrarClientes(clientes);
     mostrarMateriaisDaEncomenda(materiais);
     mostrarEncomendas(encomendas);
@@ -571,6 +643,7 @@ aoEnviar('criar-encomenda', async (dados) => {
         clienteId: Number(dados.clienteId), canalOrigem: dados.canalOrigem,
         dataSolicitada: dados.dataSolicitada, itens
     });
+    fecharModais();
     reiniciarEncomenda();
     requisicaoFicha++;
     elemento('filtro-status').value = '';
@@ -578,6 +651,21 @@ aoEnviar('criar-encomenda', async (dados) => {
     ativarPagina('encomendas');
     apresentarFicha(encomenda, { totalPago: 0, saldoEmAberto: null, pagamentos: [] }, true);
     comunicar('Encomenda cadastrada.');
+});
+
+aoEnviar('filtro-indicadores', async () => {
+    periodoEscolhido = true;
+    await carregarIndicadores();
+});
+
+elemento('abrir-encomenda').addEventListener('click', () => {
+    comunicar('');
+    elemento('modal-encomenda').showModal();
+});
+elemento('modal-encomenda').querySelector('[data-fechar]').addEventListener('click', fecharModais);
+elemento('modal-encomenda').addEventListener('close', () => {
+    reiniciarEncomenda();
+    elemento('modal-encomenda').querySelector('.mensagem').hidden = true;
 });
 
 aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
@@ -662,7 +750,11 @@ filtroStatus.addEventListener('change', () => {
     renderizarEncomendas();
 });
 for (const botao of document.querySelectorAll('[data-pagina]')) {
-    botao.addEventListener('click', () => ativarPagina(botao.dataset.pagina));
+    botao.addEventListener('click', () => {
+        ativarPagina(botao.dataset.pagina);
+        // os números mudam a cada ação nas outras abas
+        if (botao.dataset.pagina === 'inicio') carregarIndicadores().catch((erro) => comunicar(erro.message, true));
+    });
 }
 adicionarItem();
 atualizarDatasMinimas();
