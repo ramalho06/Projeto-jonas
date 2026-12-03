@@ -31,7 +31,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalComPrecisao;
@@ -158,6 +160,7 @@ public class Encomenda {
         this.dataSolicitada = Objects.requireNonNull(dataSolicitada, "Informe a data solicitada.");
         exigirDataAtualOuFutura(dataSolicitada, dataDaOperacao(cadastradaEm), "A data solicitada");
         adicionarItem(primeiroItem);
+        registrarStatus(TipoEventoEncomenda.CADASTRADA, cadastradaPor, cadastradaEm, null);
     }
 
     public void adicionarItem(ItemEncomenda item) {
@@ -184,12 +187,16 @@ public class Encomenda {
         aprovadaPor = autor;
         aprovadaEm = quando;
         status = StatusEncomenda.APROVADA;
+        registrarStatus(TipoEventoEncomenda.STATUS_ALTERADO, autor, quando, StatusEncomenda.PENDENTE);
     }
 
-    public void reprovar(String justificativa) {
+    public void reprovar(Usuario autor, String justificativa, Instant quando) {
         exigirStatus(StatusEncomenda.PENDENTE);
+        Objects.requireNonNull(autor, "Informe quem reprovou a encomenda.");
+        Objects.requireNonNull(quando, "Informe quando a encomenda foi reprovada.");
         motivoReprovacao = texto(justificativa, "a justificativa da reprovação");
         status = StatusEncomenda.REPROVADA;
+        registrarStatus(TipoEventoEncomenda.STATUS_ALTERADO, autor, quando, StatusEncomenda.PENDENTE);
     }
 
     public SolicitacaoAlteracao solicitarAlteracao(Usuario autor, CanalOrigem canal, Instant quando,
@@ -229,7 +236,7 @@ public class Encomenda {
         }
 
         ItemEncomenda item = solicitacao.getItem();
-        String antes = descreverAlteracao(item);
+        Map<String, Object> antes = fotografiaDaAlteracao(item);
         precoBruto = novoPreco.add(desconto);
         prazoPrometido = Objects.requireNonNullElse(prazoProposto, prazoPrometido);
         if (item != null) {
@@ -244,38 +251,74 @@ public class Encomenda {
         materiaisConferidosPor = null;
         materiaisConferidosEm = null;
 
-        historico.add(new HistoricoEncomenda(this, solicitacao.getAnalisadaPor(),
-                TipoEventoEncomenda.ALTERACAO_APROVADA, quando, antes, descreverAlteracao(item),
-                solicitacao.getJustificativa(), false));
+        Map<String, Object> depois = fotografiaDaAlteracao(item);
+        Map<String, Object> anteriores = new LinkedHashMap<>();
+        Map<String, Object> novos = new LinkedHashMap<>();
+        for (String campo : depois.keySet()) {
+            // "item" identifica qual item mudou, então fica mesmo sem ter mudado
+            if (campo.equals("item") || !Objects.equals(antes.get(campo), depois.get(campo))) {
+                anteriores.put(campo, antes.get(campo));
+                novos.put(campo, depois.get(campo));
+            }
+        }
+        registrarEvento(TipoEventoEncomenda.ALTERACAO_APROVADA, solicitacao.getAnalisadaPor(), quando,
+                anteriores, novos, solicitacao.getJustificativa(), false);
     }
 
-    private String descreverAlteracao(ItemEncomenda item) {
-        String dados = "Preço total: " + precoTotal().toPlainString() + "\nPrazo: " + prazoPrometido
-                + "\nAprovação: " + descreverAcao(aprovadaPor, aprovadaEm)
-                + "\nCiência: " + descreverAcao(cienciaPor, cienciaEm)
-                + "\nConferência de materiais: " + descreverAcao(materiaisConferidosPor, materiaisConferidosEm);
-        if (item == null) {
-            return dados;
+    private Map<String, Object> fotografiaDaAlteracao(ItemEncomenda item) {
+        Map<String, Object> dados = new LinkedHashMap<>();
+        dados.put("precoTotal", precoTotal().toPlainString());
+        dados.put("prazoPrometido", prazoPrometido.toString());
+        dados.put("aprovadaPor", idDe(aprovadaPor));
+        dados.put("aprovadaEm", textoDe(aprovadaEm));
+        dados.put("cienciaPor", idDe(cienciaPor));
+        dados.put("cienciaEm", textoDe(cienciaEm));
+        dados.put("materiaisConferidosPor", idDe(materiaisConferidosPor));
+        dados.put("materiaisConferidosEm", textoDe(materiaisConferidosEm));
+        if (item != null) {
+            dados.put("item", item.getOrdem() + 1);
+            dados.put("quantidade", item.getQuantidade());
+            dados.put("personalizacao", item.getPersonalizacao());
         }
-        return dados + "\nItem " + (item.getOrdem() + 1) + " (" + item.getTipoProduto() + ")"
-                + "\nQuantidade: " + item.getQuantidade() + "\nPersonalização: " + item.getPersonalizacao();
+        return dados;
     }
 
-    private String descreverAcao(Usuario autor, Instant quando) {
-        if (autor == null) {
-            return "Pendente";
-        }
-        String identificacao = autor.getId() == null ? autor.getNome() : autor.getNome() + " (#" + autor.getId() + ")";
-        return identificacao + " em " + quando;
+    private static Long idDe(Usuario usuario) {
+        return usuario == null ? null : usuario.getId();
+    }
+
+    private static String textoDe(Instant instante) {
+        return instante == null ? null : instante.toString();
+    }
+
+    /** Evento de status visível ao cliente: só o status; motivos internos ficam nas colunas da encomenda. */
+    private void registrarStatus(TipoEventoEncomenda evento, Usuario autor, Instant quando, StatusEncomenda anterior) {
+        registrarEvento(evento, autor, quando, anterior == null ? null : Map.of("status", anterior.name()),
+                Map.of("status", status.name()), null, true);
+    }
+
+    private void registrarEvento(TipoEventoEncomenda evento, Usuario autor, Instant quando, Map<String, Object> antes,
+                                 Map<String, Object> depois, String justificativa, boolean visivelAoCliente) {
+        historico.add(new HistoricoEncomenda(this, autor, evento, quando, antes, depois, justificativa, visivelAoCliente));
     }
 
     void registrarMudancaDeSolicitacao(TipoEventoEncomenda evento, Usuario autor, Instant quando,
                                         StatusSolicitacaoAlteracao anterior, SolicitacaoAlteracao solicitacao,
                                         String justificativa) {
-        String referencia = solicitacao.getId() == null
-                ? "Solicitação de " + solicitacao.getSolicitadaEm() : "Solicitação #" + solicitacao.getId();
-        historico.add(new HistoricoEncomenda(this, autor, evento, quando,
-                referencia + ": " + anterior, referencia + ": " + solicitacao.getStatus(), justificativa, false));
+        registrarEvento(evento, autor, quando, referenciaDa(solicitacao, anterior.name()),
+                referenciaDa(solicitacao, solicitacao.getStatus().name()), justificativa, false);
+    }
+
+    private static Map<String, Object> referenciaDa(SolicitacaoAlteracao solicitacao, String status) {
+        Map<String, Object> dados = new LinkedHashMap<>();
+        // antes de salvar a solicitação ainda não tem id; o instante dela a identifica
+        if (solicitacao.getId() == null) {
+            dados.put("solicitadaEm", solicitacao.getSolicitadaEm().toString());
+        } else {
+            dados.put("solicitacao", solicitacao.getId());
+        }
+        dados.put("status", status);
+        return dados;
     }
 
     private void exigirItemDaEncomenda(ItemEncomenda item) {
@@ -312,8 +355,9 @@ public class Encomenda {
         cienciaEm = quando;
     }
 
-    public void iniciarProducao(Instant quando) {
+    public void iniciarProducao(Usuario autor, Instant quando) {
         exigirStatus(StatusEncomenda.APROVADA);
+        Objects.requireNonNull(autor, "Informe quem iniciou a produção.");
         Objects.requireNonNull(quando);
         if (impedimentos.stream().anyMatch(ImpedimentoProducao::estaAberto)) {
             throw new RegraNegocioException("Resolva os impedimentos antes de iniciar a produção.");
@@ -333,11 +377,15 @@ public class Encomenda {
             }
         }
         status = StatusEncomenda.EM_PRODUCAO;
+        registrarStatus(TipoEventoEncomenda.STATUS_ALTERADO, autor, quando, StatusEncomenda.APROVADA);
     }
 
-    public void marcarPronta() {
+    public void marcarPronta(Usuario autor, Instant quando) {
         exigirStatus(StatusEncomenda.EM_PRODUCAO);
+        Objects.requireNonNull(autor, "Informe quem marcou a encomenda como pronta.");
+        Objects.requireNonNull(quando, "Informe quando a encomenda ficou pronta.");
         status = StatusEncomenda.PRONTA;
+        registrarStatus(TipoEventoEncomenda.STATUS_ALTERADO, autor, quando, StatusEncomenda.EM_PRODUCAO);
     }
 
     public void registrarEntrega(Usuario autor, Instant quando, ModalidadeEntrega modalidade,
@@ -353,6 +401,7 @@ public class Encomenda {
         entregueEm = quando;
         modalidadeEntrega = modalidade;
         status = StatusEncomenda.ENTREGUE;
+        registrarStatus(TipoEventoEncomenda.ENTREGUE, autor, quando, StatusEncomenda.PRONTA);
     }
 
     public void cancelar(Usuario autor, String justificativa, Instant quando) {
@@ -367,8 +416,7 @@ public class Encomenda {
         motivoCancelamento = texto(justificativa, "a justificativa do cancelamento");
         status = StatusEncomenda.CANCELADA;
         solicitacoes.forEach(SolicitacaoAlteracao::cancelar);
-        historico.add(new HistoricoEncomenda(this, autor, TipoEventoEncomenda.CANCELADA, quando,
-                anterior.name(), status.name(), motivoCancelamento, false));
+        registrarStatus(TipoEventoEncomenda.CANCELADA, autor, quando, anterior);
     }
 
     public boolean mesmaEncomenda(Encomenda outra) {

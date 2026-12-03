@@ -93,16 +93,16 @@ public class EncomendaService {
     }
 
     @Transactional
-    public EncomendaResponse iniciarProducao(String codigo) {
+    public EncomendaResponse iniciarProducao(String codigo, Long autorId) {
         Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
-        encomenda.iniciarProducao(Instant.now());
+        encomenda.iniciarProducao(usuarios.buscarAtivo(autorId), Instant.now());
         return EncomendaMapper.paraResponse(encomenda);
     }
 
     @Transactional
-    public EncomendaResponse marcarPronta(String codigo) {
+    public EncomendaResponse marcarPronta(String codigo, Long autorId) {
         Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
-        encomenda.marcarPronta();
+        encomenda.marcarPronta(usuarios.buscarAtivo(autorId), Instant.now());
         return EncomendaMapper.paraResponse(encomenda);
     }
 

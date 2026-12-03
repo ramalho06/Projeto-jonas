@@ -43,14 +43,14 @@ classDiagram
         +adicionarItem(ItemEncomenda item) void
         +alterarItem(ItemEncomenda item, ItemEncomenda novosDados) void
         +aprovar(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido, LocalDate inicioPlanejadoEm, LocalDate limiteAlteracao, Usuario autor, Instant quando) void
-        +reprovar(String justificativa) void
+        +reprovar(Usuario autor, String justificativa, Instant quando) void
         +solicitarAlteracao(Usuario autor, CanalOrigem canal, Instant quando, BigDecimal precoProposto, LocalDate prazoProposto, ItemEncomenda item, Integer quantidadeProposta, String personalizacaoProposta) SolicitacaoAlteracao
         +aplicarAlteracao(SolicitacaoAlteracao solicitacao, Instant quando, BigDecimal totalPago) void
         +registrarImpedimento(String descricao, Usuario responsavel, Instant quando) ImpedimentoProducao
         +conferirMateriais(Usuario funcionario, Instant quando) void
         +confirmarCiencia(int alteracoesConsultadas, Usuario funcionario, Instant quando) void
-        +iniciarProducao(Instant quando) void
-        +marcarPronta() void
+        +iniciarProducao(Usuario autor, Instant quando) void
+        +marcarPronta(Usuario autor, Instant quando) void
         +registrarEntrega(Usuario autor, Instant quando, ModalidadeEntrega modalidade, BigDecimal saldoEmAberto) void
         +cancelar(Usuario autor, String justificativa, Instant quando) void
         +precoTotal() BigDecimal
@@ -195,8 +195,8 @@ classDiagram
         -Usuario autor
         -TipoEventoEncomenda operacao
         -Instant ocorridaEm
-        -String dadosAnteriores
-        -String dadosNovos
+        -Map~String, Object~ dadosAnteriores
+        -Map~String, Object~ dadosNovos
         -String justificativa
         -boolean visivelAoCliente
     }

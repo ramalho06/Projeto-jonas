@@ -65,13 +65,13 @@ public class EncomendaController {
     }
 
     @PatchMapping("/{codigo}/producao")
-    public EncomendaResponse iniciarProducao(@PathVariable String codigo) {
-        return encomendas.iniciarProducao(codigo);
+    public EncomendaResponse iniciarProducao(@PathVariable String codigo, @AuthenticationPrincipal Jwt jwt) {
+        return encomendas.iniciarProducao(codigo, Long.valueOf(jwt.getSubject()));
     }
 
     @PatchMapping("/{codigo}/pronta")
-    public EncomendaResponse marcarPronta(@PathVariable String codigo) {
-        return encomendas.marcarPronta(codigo);
+    public EncomendaResponse marcarPronta(@PathVariable String codigo, @AuthenticationPrincipal Jwt jwt) {
+        return encomendas.marcarPronta(codigo, Long.valueOf(jwt.getSubject()));
     }
 
     @PatchMapping("/{codigo}/entrega")

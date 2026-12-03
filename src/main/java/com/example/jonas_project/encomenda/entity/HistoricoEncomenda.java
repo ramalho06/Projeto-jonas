@@ -14,8 +14,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 @Entity
@@ -40,11 +45,14 @@ public class HistoricoEncomenda {
     @Column(name = "ocorrida_em", nullable = false)
     private Instant ocorridaEm;
 
-    @Column(name = "dados_anteriores", columnDefinition = "text")
-    private String dadosAnteriores;
+    /** Só os campos alterados, por nome; o id da encomenda já está em encomenda_id. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "dados_anteriores", columnDefinition = "jsonb")
+    private Map<String, Object> dadosAnteriores;
 
-    @Column(name = "dados_novos", columnDefinition = "text")
-    private String dadosNovos;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "dados_novos", columnDefinition = "jsonb")
+    private Map<String, Object> dadosNovos;
 
     @Column(columnDefinition = "text")
     private String justificativa;
@@ -56,14 +64,14 @@ public class HistoricoEncomenda {
     }
 
     public HistoricoEncomenda(Encomenda encomenda, Usuario autor, TipoEventoEncomenda operacao,
-                              Instant ocorridaEm, String dadosAnteriores, String dadosNovos,
+                              Instant ocorridaEm, Map<String, Object> dadosAnteriores, Map<String, Object> dadosNovos,
                               String justificativa, boolean visivelAoCliente) {
         this.encomenda = Objects.requireNonNull(encomenda);
         this.autor = autor;
         this.operacao = Objects.requireNonNull(operacao);
         this.ocorridaEm = Objects.requireNonNull(ocorridaEm);
-        this.dadosAnteriores = dadosAnteriores;
-        this.dadosNovos = dadosNovos;
+        this.dadosAnteriores = copiar(dadosAnteriores);
+        this.dadosNovos = copiar(dadosNovos);
         this.justificativa = justificativa;
         this.visivelAoCliente = visivelAoCliente;
     }
@@ -88,12 +96,17 @@ public class HistoricoEncomenda {
         return ocorridaEm;
     }
 
-    public String getDadosAnteriores() {
-        return dadosAnteriores;
+    public Map<String, Object> getDadosAnteriores() {
+        return dadosAnteriores == null ? null : Collections.unmodifiableMap(dadosAnteriores);
     }
 
-    public String getDadosNovos() {
-        return dadosNovos;
+    public Map<String, Object> getDadosNovos() {
+        return dadosNovos == null ? null : Collections.unmodifiableMap(dadosNovos);
+    }
+
+    // LinkedHashMap aceita valor nulo (ex.: ciência zerada), o que Map.copyOf não aceita
+    private static Map<String, Object> copiar(Map<String, Object> dados) {
+        return dados == null ? null : new LinkedHashMap<>(dados);
     }
 
     public String getJustificativa() {
