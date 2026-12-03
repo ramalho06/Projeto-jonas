@@ -19,6 +19,7 @@ import java.time.Instant;
 
 import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalPositivo;
+import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalComPrecisao;
 
 @Entity
 @Table(name = "materiais")
@@ -59,15 +60,28 @@ public class Material {
     }
 
     public MovimentacaoEstoque registrarEntrada(BigDecimal quantidade, Usuario autor, Instant quando) {
+        return registrarEntrada(quantidade, autor, quando, null);
+    }
+
+    public MovimentacaoEstoque registrarEntrada(BigDecimal quantidade, Usuario autor,
+                                               Instant quando, String motivo) {
         BigDecimal entrada = decimalPositivo(quantidade, 3, "A quantidade de entrada");
-        MovimentacaoEstoque movimento = new MovimentacaoEstoque(this, null, TipoMovimentacaoEstoque.ENTRADA,
-                entrada, autor, quando, null);
-        quantidadeFisica = quantidadeFisica.add(entrada);
+        BigDecimal novoSaldo = decimalComPrecisao(
+                quantidadeFisica.add(entrada), 15, 3, "O estoque físico");
+
+        MovimentacaoEstoque movimento = new MovimentacaoEstoque(
+                this, null, TipoMovimentacaoEstoque.ENTRADA, entrada, autor, quando, motivo);
+        quantidadeFisica = novoSaldo;
         return movimento;
     }
 
     public MovimentacaoEstoque registrarSaida(BigDecimal quantidade, Usuario autor, Instant quando) {
-        return retirarDisponivel(quantidade, autor, quando, TipoMovimentacaoEstoque.SAIDA, null);
+        return registrarSaida(quantidade, autor, quando, null);
+    }
+
+    public MovimentacaoEstoque registrarSaida(BigDecimal quantidade, Usuario autor,
+                                             Instant quando, String motivo) {
+        return retirarDisponivel(quantidade, autor, quando, TipoMovimentacaoEstoque.SAIDA, motivo);
     }
 
     public MovimentacaoEstoque registrarPerda(BigDecimal quantidade, Usuario autor, Instant quando, String motivo) {
