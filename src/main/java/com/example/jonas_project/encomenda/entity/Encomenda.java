@@ -25,6 +25,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -41,6 +43,7 @@ import static com.example.jonas_project.encomenda.entity.CalendarioOperacao.exig
 
 @Entity
 @Table(name = "encomendas")
+@Getter
 public class Encomenda {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -77,6 +80,8 @@ public class Encomenda {
     @Column(name = "motivo_cancelamento", columnDefinition = "text")
     private String motivoCancelamento;
 
+    // exposto pelos getters delegados abaixo, que tratam a encomenda ainda sem planejamento
+    @Getter(AccessLevel.NONE)
     @Embedded
     private Planejamento planejamento;
 
@@ -129,6 +134,7 @@ public class Encomenda {
     @Column(name = "modalidade_entrega")
     private ModalidadeEntrega modalidadeEntrega;
 
+    @Getter(AccessLevel.NONE)
     @Version
     private long revisao;
 
@@ -415,83 +421,4 @@ public class Encomenda {
         return List.copyOf(impedimentos);
     }
 
-    public int getNumeroAlteracoes() {
-        return numeroAlteracoes;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getCodigo() {
-        return codigo;
-    }
-
-    public Cliente getCliente() {
-        return cliente;
-    }
-
-    public Usuario getCadastradaPor() {
-        return cadastradaPor;
-    }
-
-    public CanalOrigem getCanalOrigem() {
-        return canalOrigem;
-    }
-
-    public LocalDate getDataSolicitada() {
-        return dataSolicitada;
-    }
-
-    public Instant getCadastradaEm() {
-        return cadastradaEm;
-    }
-
-    public StatusEncomenda getStatus() {
-        return status;
-    }
-
-    public String getMotivoReprovacao() {
-        return motivoReprovacao;
-    }
-
-    public String getMotivoCancelamento() {
-        return motivoCancelamento;
-    }
-
-    public Usuario getAprovadaPor() {
-        return aprovadaPor;
-    }
-
-    public Instant getAprovadaEm() {
-        return aprovadaEm;
-    }
-
-    public Usuario getCienciaPor() {
-        return cienciaPor;
-    }
-
-    public Instant getCienciaEm() {
-        return cienciaEm;
-    }
-
-    public Usuario getMateriaisConferidosPor() {
-        return materiaisConferidosPor;
-    }
-
-    public Instant getMateriaisConferidosEm() {
-        return materiaisConferidosEm;
-    }
-
-    public Usuario getEntregaRegistradaPor() {
-        return entregaRegistradaPor;
-    }
-
-    public Instant getEntregueEm() {
-        return entregueEm;
-    }
-
-    public ModalidadeEntrega getModalidadeEntrega() {
-        return modalidadeEntrega;
-    }
 }

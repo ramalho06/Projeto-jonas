@@ -3,6 +3,7 @@ package com.example.jonas_project.encomenda.entity;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -13,6 +14,7 @@ import static com.example.jonas_project.encomenda.entity.CalendarioOperacao.exig
 
 /** Preço e datas definidos na aprovação; fica nulo na encomenda enquanto ela está pendente. */
 @Embeddable
+@Getter
 public class Planejamento {
     @Column(name = "preco_bruto", precision = 15, scale = 2)
     private BigDecimal precoBruto;
@@ -73,25 +75,5 @@ public class Planejamento {
 
     boolean passouDoLimite(LocalDate dia) {
         return dia.isAfter(limiteAlteracao);
-    }
-
-    public BigDecimal getPrecoBruto() {
-        return precoBruto;
-    }
-
-    public BigDecimal getDesconto() {
-        return desconto;
-    }
-
-    public LocalDate getPrazoPrometido() {
-        return prazoPrometido;
-    }
-
-    public LocalDate getInicioPlanejadoEm() {
-        return inicioPlanejadoEm;
-    }
-
-    public LocalDate getLimiteAlteracao() {
-        return limiteAlteracao;
     }
 }
