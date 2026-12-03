@@ -20,11 +20,7 @@ classDiagram
         -StatusEncomenda status
         -String motivoReprovacao
         -String motivoCancelamento
-        -BigDecimal precoBruto
-        -BigDecimal desconto
-        -LocalDate prazoPrometido
-        -LocalDate inicioPlanejadoEm
-        -LocalDate limiteAlteracao
+        -Planejamento planejamento
         -Usuario aprovadaPor
         -Instant aprovadaEm
         -Usuario cienciaPor
@@ -51,8 +47,18 @@ classDiagram
         +confirmarCiencia(int alteracoesConsultadas, Usuario funcionario, Instant quando) void
         +iniciarProducao(Usuario autor, Instant quando) void
         +marcarPronta(Usuario autor, Instant quando) void
-        +registrarEntrega(Usuario autor, Instant quando, ModalidadeEntrega modalidade, BigDecimal saldoEmAberto) void
+        +registrarEntrega(Usuario autor, Instant quando, ModalidadeEntrega modalidade, BigDecimal totalPago) void
         +cancelar(Usuario autor, String justificativa, Instant quando) void
+        +precoTotal() BigDecimal
+    }
+
+    class Planejamento {
+        <<embeddable>>
+        -BigDecimal precoBruto
+        -BigDecimal desconto
+        -LocalDate prazoPrometido
+        -LocalDate inicioPlanejadoEm
+        -LocalDate limiteAlteracao
         +precoTotal() BigDecimal
     }
 
@@ -130,6 +136,7 @@ classDiagram
         CANCELADA
     }
 
+    Encomenda "1" *-- "0..1" Planejamento : definido na aprovação
     Encomenda "1" *-- "1..*" ItemEncomenda : itens do pedido
     Encomenda "0..*" --> "1" Cliente : pertence a
     Encomenda "0..*" --> "1" Usuario : cadastrada por

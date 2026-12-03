@@ -78,7 +78,7 @@ class EncomendaTest {
         encomenda.conferirMateriais(RESPONSAVEL, ALTERACAO);
         encomenda.iniciarProducao(RESPONSAVEL, ALTERACAO);
         encomenda.marcarPronta(RESPONSAVEL, ALTERACAO);
-        encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, BigDecimal.ZERO);
+        encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("100"));
 
         List<HistoricoEncomenda> eventos = encomenda.getHistorico();
         assertEquals(List.of(TipoEventoEncomenda.CADASTRADA, TipoEventoEncomenda.STATUS_ALTERADO,
@@ -92,6 +92,18 @@ class EncomendaTest {
         assertEquals(List.of(CADASTRO, APROVACAO, ALTERACAO, ALTERACAO, ALTERACAO),
                 eventos.stream().map(HistoricoEncomenda::getOcorridaEm).toList());
         assertTrue(eventos.stream().allMatch(evento -> evento.getAutor() == RESPONSAVEL && evento.isVisivelAoCliente()));
+    }
+
+    @Test
+    void soCancelaEncomendaAprovadaESoEntregaEncomendaPronta() {
+        Encomenda pendente = novaEncomenda();
+        assertThrows(RegraNegocioException.class, () -> pendente.cancelar(RESPONSAVEL, "Desistência", APROVACAO));
+        assertEquals(StatusEncomenda.PENDENTE, pendente.getStatus());
+
+        Encomenda aprovada = encomendaAprovada();
+        assertThrows(RegraNegocioException.class, () ->
+                aprovada.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("100")));
+        assertNull(aprovada.getEntregueEm());
     }
 
     @Test
@@ -174,9 +186,9 @@ class EncomendaTest {
 
         encomenda.marcarPronta(RESPONSAVEL, ALTERACAO);
         assertThrows(RegraNegocioException.class, () ->
-                encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, BigDecimal.ONE));
+                encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("119.99")));
         assertNull(encomenda.getEntregueEm());
-        encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, BigDecimal.ZERO);
+        encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("120.00"));
         assertEquals(StatusEncomenda.ENTREGUE, encomenda.getStatus());
         assertEquals(ALTERACAO, encomenda.getEntregueEm());
         assertEquals(ModalidadeEntrega.RETIRADA, encomenda.getModalidadeEntrega());

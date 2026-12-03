@@ -2,7 +2,6 @@ package com.example.jonas_project.encomenda.entity;
 
 import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
-import com.example.jonas_project.common.exception.ValidacaoDominio;
 import com.example.jonas_project.encomenda.enums.CanalOrigem;
 import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
 import com.example.jonas_project.encomenda.enums.StatusEncomenda;
@@ -12,6 +11,7 @@ import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.cliente.entity.Cliente;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -29,22 +29,19 @@ import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalComPrecisao;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalNaoNegativo;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
+import static com.example.jonas_project.encomenda.entity.CalendarioOperacao.dia;
+import static com.example.jonas_project.encomenda.entity.CalendarioOperacao.exigirHojeOuFuturo;
 
 @Entity
 @Table(name = "encomendas")
 public class Encomenda {
-    private static final ZoneId FUSO_DA_OPERACAO = ZoneId.of("America/Fortaleza");
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -80,20 +77,8 @@ public class Encomenda {
     @Column(name = "motivo_cancelamento", columnDefinition = "text")
     private String motivoCancelamento;
 
-    @Column(name = "preco_bruto", precision = 15, scale = 2)
-    private BigDecimal precoBruto;
-
-    @Column(precision = 15, scale = 2)
-    private BigDecimal desconto;
-
-    @Column(name = "prazo_prometido")
-    private LocalDate prazoPrometido;
-
-    @Column(name = "inicio_planejado_em")
-    private LocalDate inicioPlanejadoEm;
-
-    @Column(name = "limite_alteracao")
-    private LocalDate limiteAlteracao;
+    @Embedded
+    private Planejamento planejamento;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "aprovada_por_id")
@@ -158,7 +143,7 @@ public class Encomenda {
         this.canalOrigem = Objects.requireNonNull(canalOrigem, "Informe o canal de origem.");
         this.cadastradaEm = Objects.requireNonNull(cadastradaEm, "Informe o instante do cadastro.");
         this.dataSolicitada = Objects.requireNonNull(dataSolicitada, "Informe a data solicitada.");
-        exigirDataAtualOuFutura(dataSolicitada, dataDaOperacao(cadastradaEm), "A data solicitada");
+        exigirHojeOuFuturo(dataSolicitada, dia(cadastradaEm), "A data solicitada");
         adicionarItem(primeiroItem);
         registrarStatus(TipoEventoEncomenda.CADASTRADA, cadastradaPor, cadastradaEm, null);
     }
@@ -183,7 +168,8 @@ public class Encomenda {
         if (quando.isBefore(cadastradaEm)) {
             throw new DadosInvalidosException("A aprovação não pode anteceder o cadastro.");
         }
-        definirPlanejamento(precoBruto, desconto, prazoPrometido, inicioPlanejadoEm, limiteAlteracao, quando);
+        planejamento = new Planejamento(precoBruto, desconto, prazoPrometido, inicioPlanejadoEm, limiteAlteracao,
+                dia(quando));
         aprovadaPor = autor;
         aprovadaEm = quando;
         status = StatusEncomenda.APROVADA;
@@ -209,7 +195,7 @@ public class Encomenda {
             throw new RegraNegocioException("A solicitação está fora do prazo de alteração.");
         }
         if (prazoProposto != null) {
-            exigirDataAtualOuFutura(prazoProposto, dataDaOperacao(quando), "O prazo proposto");
+            exigirHojeOuFuturo(prazoProposto, dia(quando), "O prazo proposto");
         }
         if (item != null) {
             exigirItemDaEncomenda(item);
@@ -227,7 +213,7 @@ public class Encomenda {
         }
         solicitacao.exigirAplicavel(quando);
         LocalDate prazoProposto = solicitacao.getPrazoProposto();
-        if (prazoProposto != null && prazoProposto.isBefore(dataDaOperacao(quando))) {
+        if (prazoProposto != null && prazoProposto.isBefore(dia(quando))) {
             throw new RegraNegocioException("O prazo proposto já passou.");
         }
         BigDecimal novoPreco = Objects.requireNonNullElse(solicitacao.getPrecoProposto(), precoTotal());
@@ -236,9 +222,9 @@ public class Encomenda {
         }
 
         ItemEncomenda item = solicitacao.getItem();
-        Map<String, Object> antes = fotografiaDaAlteracao(item);
-        precoBruto = novoPreco.add(desconto);
-        prazoPrometido = Objects.requireNonNullElse(prazoProposto, prazoPrometido);
+        Map<String, Object> antes = HistoricoEncomenda.fotografiaDaEspecificacao(this, item);
+        planejamento = planejamento.comAlteracao(novoPreco,
+                Objects.requireNonNullElse(prazoProposto, planejamento.getPrazoPrometido()));
         if (item != null) {
             item.aplicarAlteracao(solicitacao.getQuantidadeProposta(), solicitacao.getPersonalizacaoProposta());
         }
@@ -251,74 +237,18 @@ public class Encomenda {
         materiaisConferidosPor = null;
         materiaisConferidosEm = null;
 
-        Map<String, Object> depois = fotografiaDaAlteracao(item);
-        Map<String, Object> anteriores = new LinkedHashMap<>();
-        Map<String, Object> novos = new LinkedHashMap<>();
-        for (String campo : depois.keySet()) {
-            // "item" identifica qual item mudou, então fica mesmo sem ter mudado
-            if (campo.equals("item") || !Objects.equals(antes.get(campo), depois.get(campo))) {
-                anteriores.put(campo, antes.get(campo));
-                novos.put(campo, depois.get(campo));
-            }
-        }
-        registrarEvento(TipoEventoEncomenda.ALTERACAO_APROVADA, solicitacao.getAnalisadaPor(), quando,
-                anteriores, novos, solicitacao.getJustificativa(), false);
+        historico.add(HistoricoEncomenda.alteracaoAplicada(this, solicitacao.getAnalisadaPor(), quando, antes,
+                HistoricoEncomenda.fotografiaDaEspecificacao(this, item), solicitacao.getJustificativa()));
     }
 
-    private Map<String, Object> fotografiaDaAlteracao(ItemEncomenda item) {
-        Map<String, Object> dados = new LinkedHashMap<>();
-        dados.put("precoTotal", precoTotal().toPlainString());
-        dados.put("prazoPrometido", prazoPrometido.toString());
-        dados.put("aprovadaPor", idDe(aprovadaPor));
-        dados.put("aprovadaEm", textoDe(aprovadaEm));
-        dados.put("cienciaPor", idDe(cienciaPor));
-        dados.put("cienciaEm", textoDe(cienciaEm));
-        dados.put("materiaisConferidosPor", idDe(materiaisConferidosPor));
-        dados.put("materiaisConferidosEm", textoDe(materiaisConferidosEm));
-        if (item != null) {
-            dados.put("item", item.getOrdem() + 1);
-            dados.put("quantidade", item.getQuantidade());
-            dados.put("personalizacao", item.getPersonalizacao());
-        }
-        return dados;
-    }
-
-    private static Long idDe(Usuario usuario) {
-        return usuario == null ? null : usuario.getId();
-    }
-
-    private static String textoDe(Instant instante) {
-        return instante == null ? null : instante.toString();
-    }
-
-    /** Evento de status visível ao cliente: só o status; motivos internos ficam nas colunas da encomenda. */
+    /** O evento de status é visível ao cliente; motivos internos ficam só nas colunas da encomenda. */
     private void registrarStatus(TipoEventoEncomenda evento, Usuario autor, Instant quando, StatusEncomenda anterior) {
-        registrarEvento(evento, autor, quando, anterior == null ? null : Map.of("status", anterior.name()),
-                Map.of("status", status.name()), null, true);
+        historico.add(HistoricoEncomenda.mudancaDeStatus(this, evento, autor, quando, anterior));
     }
 
-    private void registrarEvento(TipoEventoEncomenda evento, Usuario autor, Instant quando, Map<String, Object> antes,
-                                 Map<String, Object> depois, String justificativa, boolean visivelAoCliente) {
-        historico.add(new HistoricoEncomenda(this, autor, evento, quando, antes, depois, justificativa, visivelAoCliente));
-    }
-
-    void registrarMudancaDeSolicitacao(TipoEventoEncomenda evento, Usuario autor, Instant quando,
-                                        StatusSolicitacaoAlteracao anterior, SolicitacaoAlteracao solicitacao,
-                                        String justificativa) {
-        registrarEvento(evento, autor, quando, referenciaDa(solicitacao, anterior.name()),
-                referenciaDa(solicitacao, solicitacao.getStatus().name()), justificativa, false);
-    }
-
-    private static Map<String, Object> referenciaDa(SolicitacaoAlteracao solicitacao, String status) {
-        Map<String, Object> dados = new LinkedHashMap<>();
-        // antes de salvar a solicitação ainda não tem id; o instante dela a identifica
-        if (solicitacao.getId() == null) {
-            dados.put("solicitadaEm", solicitacao.getSolicitadaEm().toString());
-        } else {
-            dados.put("solicitacao", solicitacao.getId());
-        }
-        dados.put("status", status);
-        return dados;
+    /** Usado pelas solicitações, que fazem parte da encomenda e registram as próprias mudanças. */
+    void registrarNoHistorico(HistoricoEncomenda evento) {
+        historico.add(evento);
     }
 
     private void exigirItemDaEncomenda(ItemEncomenda item) {
@@ -388,10 +318,12 @@ public class Encomenda {
         registrarStatus(TipoEventoEncomenda.STATUS_ALTERADO, autor, quando, StatusEncomenda.EM_PRODUCAO);
     }
 
-    public void registrarEntrega(Usuario autor, Instant quando, ModalidadeEntrega modalidade,
-                                     BigDecimal saldoEmAberto) {
-        exigirStatus(StatusEncomenda.PRONTA);
-        if (decimalNaoNegativo(saldoEmAberto, 2, "O saldo em aberto").signum() > 0) {
+    /** O total pago vem dos pagamentos, que a encomenda não carrega; o saldo é calculado aqui. */
+    public void registrarEntrega(Usuario autor, Instant quando, ModalidadeEntrega modalidade, BigDecimal totalPago) {
+        if (status != StatusEncomenda.PRONTA) {
+            throw new RegraNegocioException("A encomenda precisa estar pronta para registrar a entrega.");
+        }
+        if (precoTotal().subtract(decimalNaoNegativo(totalPago, 2, "O total pago")).signum() > 0) {
             throw new RegraNegocioException("Quite o saldo antes de registrar a entrega.");
         }
         Objects.requireNonNull(autor, "Informe quem registrou a entrega.");
@@ -406,6 +338,9 @@ public class Encomenda {
 
     public void cancelar(Usuario autor, String justificativa, Instant quando) {
         exigirEmAberto();
+        if (status == StatusEncomenda.PENDENTE) {
+            throw new RegraNegocioException("A encomenda precisa ter sido aprovada para cancelar.");
+        }
         Objects.requireNonNull(autor, "Informe quem cancelou a encomenda.");
         Objects.requireNonNull(quando, "Informe quando a encomenda foi cancelada.");
         if (quando.isBefore(cadastradaEm) || (aprovadaEm != null && quando.isBefore(aprovadaEm))
@@ -424,60 +359,15 @@ public class Encomenda {
     }
 
     public BigDecimal precoTotal() {
-        return precoBruto == null ? null : precoBruto.subtract(desconto);
-    }
-
-    public int getNumeroAlteracoes() {
-        return numeroAlteracoes;
+        return planejamento == null ? null : planejamento.precoTotal();
     }
 
     public List<HistoricoEncomenda> getHistorico() {
         return List.copyOf(historico);
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    private void definirPlanejamento(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido,
-                                     LocalDate inicioPlanejadoEm, LocalDate limiteAlteracao, Instant quando) {
-        BigDecimal precoValidado = decimalComPrecisao(precoBruto, 15, 2, "O preço bruto");
-        BigDecimal descontoValidado = decimalComPrecisao(desconto, 15, 2, "O desconto");
-        Objects.requireNonNull(prazoPrometido, "Informe o prazo prometido.");
-        Objects.requireNonNull(inicioPlanejadoEm, "Informe o início planejado.");
-        Objects.requireNonNull(limiteAlteracao, "Informe o limite de alteração.");
-        if (descontoValidado.compareTo(precoValidado) > 0) {
-            throw new DadosInvalidosException("O desconto não pode superar o preço bruto.");
-        }
-        LocalDate hoje = dataDaOperacao(quando);
-        exigirDataAtualOuFutura(prazoPrometido, hoje, "O prazo prometido");
-        exigirDataAtualOuFutura(inicioPlanejadoEm, hoje, "A data do início planejado");
-        exigirDataAtualOuFutura(limiteAlteracao, hoje, "O limite de alteração");
-        if (inicioPlanejadoEm.isAfter(prazoPrometido)) {
-            throw new DadosInvalidosException("O início planejado não pode passar do prazo prometido.");
-        }
-        if (limiteAlteracao.isAfter(inicioPlanejadoEm)) {
-            throw new DadosInvalidosException("O limite de alteração não pode passar da data do início planejado.");
-        }
-        this.precoBruto = precoValidado;
-        this.desconto = descontoValidado;
-        this.prazoPrometido = prazoPrometido;
-        this.inicioPlanejadoEm = inicioPlanejadoEm;
-        this.limiteAlteracao = limiteAlteracao;
-    }
-
     boolean passouDoLimiteDeAlteracao(Instant quando) {
-        return dataDaOperacao(quando).isAfter(limiteAlteracao);
-    }
-
-    private static LocalDate dataDaOperacao(Instant quando) {
-        return LocalDate.ofInstant(quando, FUSO_DA_OPERACAO);
-    }
-
-    private static void exigirDataAtualOuFutura(LocalDate data, LocalDate hoje, String campo) {
-        if (data.isBefore(hoje)) {
-            throw new DadosInvalidosException(campo + " deve ser hoje ou uma data futura.");
-        }
+        return planejamento.passouDoLimite(dia(quando));
     }
 
     private void exigirStatus(StatusEncomenda esperado) {
@@ -491,6 +381,46 @@ public class Encomenda {
                 || status == StatusEncomenda.ENTREGUE) {
             throw new RegraNegocioException("A encomenda já foi encerrada.");
         }
+    }
+
+    public BigDecimal getPrecoBruto() {
+        return planejamento == null ? null : planejamento.getPrecoBruto();
+    }
+
+    public BigDecimal getDesconto() {
+        return planejamento == null ? null : planejamento.getDesconto();
+    }
+
+    public LocalDate getPrazoPrometido() {
+        return planejamento == null ? null : planejamento.getPrazoPrometido();
+    }
+
+    public LocalDate getInicioPlanejadoEm() {
+        return planejamento == null ? null : planejamento.getInicioPlanejadoEm();
+    }
+
+    public LocalDate getLimiteAlteracao() {
+        return planejamento == null ? null : planejamento.getLimiteAlteracao();
+    }
+
+    public List<ItemEncomenda> getItens() {
+        return List.copyOf(itens);
+    }
+
+    public List<SolicitacaoAlteracao> getSolicitacoes() {
+        return List.copyOf(solicitacoes);
+    }
+
+    public List<ImpedimentoProducao> getImpedimentos() {
+        return List.copyOf(impedimentos);
+    }
+
+    public int getNumeroAlteracoes() {
+        return numeroAlteracoes;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public String getCodigo() {
@@ -529,26 +459,6 @@ public class Encomenda {
         return motivoCancelamento;
     }
 
-    public BigDecimal getPrecoBruto() {
-        return precoBruto;
-    }
-
-    public BigDecimal getDesconto() {
-        return desconto;
-    }
-
-    public LocalDate getPrazoPrometido() {
-        return prazoPrometido;
-    }
-
-    public LocalDate getInicioPlanejadoEm() {
-        return inicioPlanejadoEm;
-    }
-
-    public LocalDate getLimiteAlteracao() {
-        return limiteAlteracao;
-    }
-
     public Usuario getAprovadaPor() {
         return aprovadaPor;
     }
@@ -563,18 +473,6 @@ public class Encomenda {
 
     public Instant getCienciaEm() {
         return cienciaEm;
-    }
-
-    public List<ItemEncomenda> getItens() {
-        return List.copyOf(itens);
-    }
-
-    public List<SolicitacaoAlteracao> getSolicitacoes() {
-        return List.copyOf(solicitacoes);
-    }
-
-    public List<ImpedimentoProducao> getImpedimentos() {
-        return List.copyOf(impedimentos);
     }
 
     public Usuario getMateriaisConferidosPor() {

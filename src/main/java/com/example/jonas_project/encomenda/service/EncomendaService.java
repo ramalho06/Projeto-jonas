@@ -4,7 +4,6 @@ import com.example.jonas_project.cliente.entity.Cliente;
 import com.example.jonas_project.cliente.service.ClienteService;
 import com.example.jonas_project.common.exception.DadosInvalidosException;
 import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
-import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.encomenda.dto.AprovarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.CriarEncomendaRequest;
 import com.example.jonas_project.encomenda.dto.EncomendaResponse;
@@ -12,7 +11,6 @@ import com.example.jonas_project.encomenda.dto.EncomendaResumoResponse;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import com.example.jonas_project.encomenda.entity.ItemEncomenda;
 import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
-import com.example.jonas_project.encomenda.enums.StatusEncomenda;
 import com.example.jonas_project.encomenda.mapper.EncomendaMapper;
 import com.example.jonas_project.encomenda.repository.EncomendaRepository;
 import com.example.jonas_project.pagamento.service.PagamentoService;
@@ -109,20 +107,14 @@ public class EncomendaService {
     @Transactional
     public EncomendaResponse registrarEntrega(String codigo, ModalidadeEntrega modalidade, Long autorId) {
         Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
-        if (encomenda.getStatus() != StatusEncomenda.PRONTA) {
-            throw new RegraNegocioException("A encomenda precisa estar pronta para registrar a entrega.");
-        }
         encomenda.registrarEntrega(usuarios.buscarAtivo(autorId), Instant.now(),
-                obrigatorio(modalidade, "a modalidade de entrega"), pagamentos.saldoEmAberto(encomenda));
+                obrigatorio(modalidade, "a modalidade de entrega"), pagamentos.totalPago(encomenda));
         return EncomendaMapper.paraResponse(encomenda);
     }
 
     @Transactional
     public EncomendaResponse cancelar(String codigo, String justificativa, Long autorId) {
         Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
-        if (encomenda.getStatus() == StatusEncomenda.PENDENTE) {
-            throw new RegraNegocioException("A encomenda precisa ter sido aprovada para cancelar.");
-        }
         encomenda.cancelar(usuarios.buscarAtivo(autorId), justificativa, Instant.now());
         return EncomendaMapper.paraResponse(encomenda);
     }

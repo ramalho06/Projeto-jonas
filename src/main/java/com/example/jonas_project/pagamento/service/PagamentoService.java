@@ -56,7 +56,7 @@ public class PagamentoService {
         switch (encomenda.getStatus()) {
             case APROVADA, EM_PRODUCAO, PRONTA -> {
                 Pagamento pagamento = new Pagamento(encomenda, chave, valor, forma, autor,
-                        Instant.now(), saldoEmAberto(encomenda));
+                        Instant.now(), encomenda.precoTotal().subtract(totalPago(encomenda)));
                 return PagamentoMapper.paraResponse(pagamentos.save(pagamento));
             }
             default -> throw new RegraNegocioException("A encomenda não pode receber pagamentos nesse estado.");
@@ -74,8 +74,8 @@ public class PagamentoService {
         return new ResumoPagamentosResponse(totalPago, saldo, registros.stream().map(PagamentoMapper::paraResponse).toList());
     }
 
-    public BigDecimal saldoEmAberto(Encomenda encomenda) {
-        return encomenda.precoTotal().subtract(somarPagamentos(pagamentos.findByEncomendaIdOrderById(encomenda.getId())));
+    public BigDecimal totalPago(Encomenda encomenda) {
+        return somarPagamentos(pagamentos.findByEncomendaIdOrderById(encomenda.getId()));
     }
 
     private BigDecimal somarPagamentos(List<Pagamento> registros) {

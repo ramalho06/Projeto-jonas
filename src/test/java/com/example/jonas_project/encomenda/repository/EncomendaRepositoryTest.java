@@ -44,6 +44,23 @@ class EncomendaRepositoryTest {
     EntityManager banco;
 
     @Test
+    void encomendaPendenteVoltaDoBancoSemPlanejamento() {
+        Usuario autor = usuarios.save(new Usuario("Rita", UUID.randomUUID() + "@example.com", "{noop}x",
+                PerfilUsuario.FUNCIONARIO));
+        String codigo = "ENC-" + UUID.randomUUID();
+        encomendas.saveAndFlush(new Encomenda(codigo, clientes.save(new Cliente("Ana", "ana@example.com")), autor,
+                CanalOrigem.WHATSAPP, LocalDate.now(ZoneId.of("America/Fortaleza")).plusDays(1), Instant.now(),
+                new ItemEncomenda("Caixa", 1, "Nome em dourado", List.of())));
+        banco.clear();
+
+        // com as cinco colunas nulas o @Embedded volta nulo, e os getters não podem quebrar
+        Encomenda pendente = encomendas.findByCodigo(codigo).orElseThrow();
+        assertNull(pendente.getPrecoBruto());
+        assertNull(pendente.precoTotal());
+        assertNull(pendente.getLimiteAlteracao());
+    }
+
+    @Test
     void historicoGravaELeAntesEDepoisComoJson() {
         Usuario autor = usuarios.save(new Usuario("Rita", UUID.randomUUID() + "@example.com", "{noop}x",
                 PerfilUsuario.FUNCIONARIO));
