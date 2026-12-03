@@ -105,6 +105,7 @@ function ativarPagina(pagina) {
 }
 
 function voltarAoLogin() {
+    limparEstoque();
     fecharFicha();
     encomendasCadastradas = [];
     elemento('filtro-status').value = '';

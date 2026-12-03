@@ -36,11 +36,13 @@ p { margin: 0 0 1rem; color: var(--suave); }
 summary { cursor: pointer; color: var(--acao); font-weight: 650; margin-bottom: .7rem; }
 .acesso + .mensagem { margin-inline: auto; }
 #painel { padding-bottom: 3rem; }
-.navegacao { display: flex; border-bottom: 1px solid var(--linha); gap: .4rem; padding: .85rem 0; }
+.navegacao { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--linha); gap: .4rem; padding: .85rem 0; }
 .navegacao button { background: transparent; color: var(--suave); }
 .navegacao button[aria-pressed="true"], .navegacao button:hover { color: var(--acao); background: var(--selecao); }
 .pagina { padding-top: 1.65rem; }
 .colunas { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1.5rem; align-items: start; }
+.estoque-catalogo { display: grid; gap: 1.25rem; }
+.estoque-pendencias { margin-top: 1.5rem; }
 .formulario-inicio { max-width: 36rem; }
 .formulario-inicio p { margin: 0; }
 .filtro-encomendas { max-width: 18rem; margin-bottom: .85rem; }

@@ -54,7 +54,8 @@ public class SegurancaConfig {
                 pathPattern(HttpMethod.POST, "/auth/cadastro"), pathPattern(HttpMethod.POST, "/auth/login"),
                 pathPattern(HttpMethod.GET, "/auth/csrf"), pathPattern(HttpMethod.GET, "/"),
                 pathPattern(HttpMethod.GET, "/index.html"), pathPattern(HttpMethod.GET, "/celebra.css"),
-                pathPattern(HttpMethod.GET, "/celebra.js"), pathPattern("/error"));
+                pathPattern(HttpMethod.GET, "/celebra.js"), pathPattern(HttpMethod.GET, "/estoque.js"),
+                pathPattern("/error"));
         DefaultBearerTokenResolver bearer = new DefaultBearerTokenResolver();
         CookieCsrfTokenRepository tokensCsrf = new CookieCsrfTokenRepository();
         tokensCsrf.setCookieCustomizer(cookie -> cookie.sameSite("Strict"));

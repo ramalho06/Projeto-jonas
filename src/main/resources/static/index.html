@@ -6,6 +6,7 @@
     <title>Celebra | Gestão de encomendas</title>
     <link rel="stylesheet" href="/celebra.css">
     <script src="/celebra.js" defer></script>
+    <script src="/estoque.js" defer></script>
 </head>
 <body>
 <header class="barra">
@@ -42,6 +43,7 @@
             <button type="button" data-pagina="inicio" aria-pressed="true">Início</button>
             <button type="button" data-pagina="clientes" aria-pressed="false">Clientes</button>
             <button type="button" data-pagina="encomendas" aria-pressed="false">Encomendas</button>
+            <button type="button" data-pagina="estoque" aria-pressed="false">Estoque</button>
             <button type="button" data-pagina="funcionarios" aria-pressed="false" hidden>Funcionários</button>
         </nav>
 
@@ -87,6 +89,65 @@
                     <div id="lista-clientes" class="lista"></div>
                 </section>
             </div>
+        </section>
+
+        <section id="pagina-estoque" class="pagina" hidden>
+            <h1>Estoque</h1>
+            <p id="estoque-carregando" role="status" hidden>Carregando estoque…</p>
+
+            <div class="colunas">
+                <div class="estoque-catalogo">
+                    <form id="criar-material" class="bloco">
+                        <h2>Novo material</h2>
+                        <label>Nome <input name="nome" maxlength="255" required></label>
+                        <label>Unidade de medida
+                            <input name="unidadeMedida" maxlength="255" placeholder="Ex. un" required>
+                        </label>
+                        <button type="submit">Cadastrar material</button>
+                    </form>
+
+                    <section aria-labelledby="titulo-lista-materiais">
+                        <h2 id="titulo-lista-materiais">Materiais cadastrados</h2>
+                        <div id="lista-materiais" class="lista"></div>
+                    </section>
+                </div>
+
+                <section id="ficha-material" class="bloco" aria-labelledby="titulo-material" hidden>
+                    <h2 id="titulo-material" tabindex="-1">Material</h2>
+                    <p id="saldo-material"></p>
+
+                    <form id="renomear-material">
+                        <label>Nome <input name="nome" maxlength="255" required></label>
+                        <button class="secundario" type="submit">Salvar nome</button>
+                    </form>
+
+                    <form id="movimentar-material" class="acao">
+                        <h3>Nova movimentação</h3>
+                        <label>Tipo
+                            <select name="tipo">
+                                <option value="ENTRADA">Entrada</option>
+                                <option value="SAIDA">Saída</option>
+                                <option value="PERDA">Perda</option>
+                            </select>
+                        </label>
+                        <label>Quantidade
+                            <input name="quantidade" type="number" min="0.001" step="0.001" required>
+                        </label>
+                        <label>Motivo <textarea name="motivo" rows="2" required></textarea></label>
+                        <button type="submit">Registrar movimentação</button>
+                    </form>
+
+                    <section class="acao" aria-labelledby="titulo-extrato">
+                        <h3 id="titulo-extrato">Extrato de estoque</h3>
+                        <div id="extrato-material" class="lista"></div>
+                    </section>
+                </section>
+            </div>
+
+            <section class="estoque-pendencias" aria-labelledby="titulo-pendencias-estoque">
+                <h2 id="titulo-pendencias-estoque">Itens pendentes</h2>
+                <div id="lista-pendencias-estoque" class="lista"></div>
+            </section>
         </section>
 
         <section id="pagina-funcionarios" class="pagina" hidden>
