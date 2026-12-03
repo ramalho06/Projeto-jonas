@@ -47,8 +47,7 @@ public class MovimentacaoEstoqueService {
         String motivo = texto(requisicao.motivo(), "o motivo da movimentação");
 
         Usuario autor = usuarios.buscarAtivo(autorId);
-        Material material = materiais.buscarParaAtualizar(materialId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Material não encontrado."));
+        Material material = materiais.buscarParaAtualizar(materialId);
         Instant agora = Instant.now();
 
         MovimentacaoEstoque movimento = switch (tipo) {

@@ -34,7 +34,7 @@ public class MaterialService {
 
     @Transactional
     public Material renomear(Long id, String nome) {
-        Material material = buscarPorId(id);
+        Material material = materiais.buscarParaAtualizar(id);
         material.renomear(nome);
         return material;
     }

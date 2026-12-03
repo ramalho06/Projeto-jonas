@@ -1,5 +1,6 @@
 package com.example.jonas_project.material.repository;
 
+import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
 import com.example.jonas_project.material.entity.Material;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,5 +16,10 @@ public interface MaterialRepository extends JpaRepository<Material, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Material m where m.id = :id")
-    Optional<Material> buscarParaAtualizar(@Param("id") Long id);
+    Optional<Material> travarPorId(@Param("id") Long id);
+
+    default Material buscarParaAtualizar(Long id) {
+        return travarPorId(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Material não encontrado."));
+    }
 }

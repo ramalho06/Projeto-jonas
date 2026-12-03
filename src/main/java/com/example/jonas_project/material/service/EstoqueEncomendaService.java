@@ -1,6 +1,5 @@
 package com.example.jonas_project.material.service;
 
-import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
 import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import com.example.jonas_project.encomenda.entity.ItemEncomenda;
@@ -51,7 +50,7 @@ public class EstoqueEncomendaService {
         }
 
         for (var necessidade : necessidades.entrySet()) {
-            Material material = buscarMaterialTravado(necessidade.getKey());
+            Material material = materiais.buscarParaAtualizar(necessidade.getKey());
             BigDecimal necessaria = necessidade.getValue();
             BigDecimal baixada = necessaria.min(material.saldoDisponivel());
 
@@ -71,7 +70,7 @@ public class EstoqueEncomendaService {
         for (ConsumoMaterialEncomenda consumo :
                 consumos.findByEncomendaIdAndEncerradoEmIsNullOrderByMaterialId(encomenda.getId())) {
             if (devolverBaixas && consumo.getQuantidadeBaixada().signum() > 0) {
-                Material material = buscarMaterialTravado(consumo.getMaterial().getId());
+                Material material = materiais.buscarParaAtualizar(consumo.getMaterial().getId());
                 movimentos.save(material.registrarEntrada(consumo.getQuantidadeBaixada(), autor, quando,
                         "Devolução por cancelamento da encomenda " + encomenda.getCodigo()));
             }
@@ -84,7 +83,7 @@ public class EstoqueEncomendaService {
             throw new RegraNegocioException("Esta pendência já foi encerrada.");
         }
 
-        Material material = buscarMaterialTravado(consumo.getMaterial().getId());
+        Material material = materiais.buscarParaAtualizar(consumo.getMaterial().getId());
         BigDecimal baixada = consumo.quantidadePendente().min(material.saldoDisponivel());
         if (baixada.signum() == 0) {
             throw new RegraNegocioException("Não há saldo disponível para esta pendência.");
@@ -98,10 +97,5 @@ public class EstoqueEncomendaService {
                                   Usuario autor, Instant quando) {
         ReservaMaterial reserva = reservas.save(material.reservar(encomenda, quantidade, autor, quando));
         movimentos.save(material.consumir(reserva, quantidade, autor, quando));
-    }
-
-    private Material buscarMaterialTravado(Long id) {
-        return materiais.buscarParaAtualizar(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Material não encontrado."));
     }
 }
