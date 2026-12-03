@@ -170,8 +170,8 @@ function renderizarPendenciasEstoque(pendencias) {
     }
 }
 
-async function atualizarEstoqueAposSalvar(mensagem) {
-    comunicar(mensagem);
+async function atualizarEstoqueAposSalvar(mensagem, duracao = 0) {
+    comunicar(mensagem, false, duracao);
     try {
         await carregarEstoque();
     } catch (erro) {
@@ -199,7 +199,7 @@ aoEnviar('movimentar-material', async (dados, formulario) => {
         motivo: dados.motivo
     });
     formulario.reset();
-    await atualizarEstoqueAposSalvar('Movimentação registrada.');
+    await atualizarEstoqueAposSalvar('Movimentação registrada.', 3000);
 });
 
 document.querySelector('[data-pagina="estoque"]').addEventListener('click', () => {

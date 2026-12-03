@@ -16,12 +16,28 @@ let requisicaoFicha = 0;
 let encomendasCadastradas = [];
 let materiaisCadastrados = [];
 
-function comunicar(texto, erro = false) {
+const temporizadoresDeMensagem = new WeakMap();
+
+function comunicar(texto, erro = false, duracao = 0) {
     // com um modal aberto, a mensagem precisa aparecer dentro dele
     const mensagem = document.querySelector('dialog[open] .mensagem') || elemento('mensagem');
+
+    clearTimeout(temporizadoresDeMensagem.get(mensagem));
+    temporizadoresDeMensagem.delete(mensagem);
+
     mensagem.textContent = texto;
     mensagem.classList.toggle('erro', erro);
     mensagem.hidden = !texto;
+
+    if (texto && !erro && duracao > 0) {
+        const temporizador = setTimeout(() => {
+            mensagem.hidden = true;
+            mensagem.textContent = '';
+            temporizadoresDeMensagem.delete(mensagem);
+        }, duracao);
+
+        temporizadoresDeMensagem.set(mensagem, temporizador);
+    }
 }
 
 // Aviso antes de qualquer mudança, reaproveitável em qualquer aba. Resolve true só se a pessoa confirmar.
