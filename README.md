@@ -106,6 +106,8 @@ O [documento de gestão de funcionários](docs/gestao-funcionarios.md) descreve 
 
 O [documento de auditoria de encomendas](docs/auditoria-encomendas.md) descreve os eventos gravados no histórico, o formato em JSON e a organização da entidade `Encomenda`.
 
+O [documento de materiais e estoque](docs/mudancas-materiais.md) explica o cadastro, as movimentações, a baixa na produção e o tratamento das pendências.
+
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
 O navegador mantém o login em um cookie por até uma hora, inclusive ao
