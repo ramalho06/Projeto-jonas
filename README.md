@@ -140,6 +140,20 @@ Para desistir de uma encomenda aprovada antes da entrega, abra **Cancelamento**
 na ficha e informe o motivo. O cancelamento encerra a encomenda e mantém os
 recebimentos registrados para consulta. Eventuais devoluções são tratadas à parte.
 
+### Testar pelo Swagger
+
+Com a aplicação em execução, abra o [Swagger UI](http://localhost:8080/swagger-ui.html). Ele lista todas as rotas, os campos de cada requisição e as respostas. A especificação OpenAPI fica em `/v3/api-docs`.
+
+1. Em `POST /auth/login`, clique em **Try it out**, informe e-mail e senha e execute.
+2. Copie o campo `token` da resposta.
+3. Clique em **Authorize**, cole o token e confirme. As requisições seguintes saem com `Authorization: Bearer <token>`.
+
+A página do Swagger é pública, mas as rotas que ela descreve continuam exigindo o token e o perfil adequado. O token vale por uma hora.
+
+Use sempre o **Authorize**. Se você estiver logado no painel no mesmo navegador e não autorizar, as leituras usam a sessão do painel e as escritas respondem `403` (proteção CSRF do cookie). As rotas `/auth/sessao` são da tela web e não funcionam pelo Swagger; use `POST /auth/login`.
+
+Fora de homologação, desligue a documentação com as variáveis de ambiente `SPRINGDOC_API_DOCS_ENABLED=false` e `SPRINGDOC_SWAGGER_UI_ENABLED=false`. As rotas do Swagger passam a responder `404`.
+
 ### Rotas para testar no Insomnia
 
 Depois de fazer login, copie o campo `token` da resposta e use **Bearer Token**
