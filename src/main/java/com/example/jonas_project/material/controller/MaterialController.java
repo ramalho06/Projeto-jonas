@@ -33,8 +33,7 @@ public class MaterialController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public MaterialResponse cadastrar(@RequestBody CriarMaterialRequest requisicao) {
-        return MaterialMapper.paraResponse(
-                materiais.cadastrar(requisicao.nome(), requisicao.unidadeMedida()));
+        return MaterialMapper.paraResponse(materiais.cadastrar(requisicao.nome()));
     }
 
     @GetMapping

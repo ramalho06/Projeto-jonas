@@ -17,8 +17,8 @@ public class MaterialService {
     }
 
     @Transactional
-    public Material cadastrar(String nome, String unidadeMedida) {
-        return materiais.save(new Material(nome, unidadeMedida));
+    public Material cadastrar(String nome) {
+        return materiais.save(new Material(nome, "un"));
     }
 
     @Transactional(readOnly = true)

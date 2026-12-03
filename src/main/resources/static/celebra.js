@@ -151,7 +151,7 @@ function preencherSeletorMaterial(seletor) {
     seletor.replaceChildren(new Option('Selecione um material', ''));
 
     for (const material of materiaisCadastrados) {
-        seletor.add(new Option(material.nome + ' (' + material.unidadeMedida + ')', material.id));
+        seletor.add(new Option(material.nome, material.id));
     }
 
     if ([...seletor.options].some((opcao) => opcao.value === selecionado)) {

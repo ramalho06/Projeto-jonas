@@ -14,8 +14,8 @@ let materialSelecionadoId = null;
 let versaoEstoque = 0;
 let versaoExtrato = 0;
 
-function quantidadeEstoque(valor, unidade) {
-    return numeroEstoque.format(valor) + ' ' + unidade;
+function quantidadeEstoque(valor) {
+    return numeroEstoque.format(valor);
 }
 
 function limparEstoque() {
@@ -68,7 +68,7 @@ function renderizarMateriaisEstoque() {
         botao.dataset.materialId = material.id;
         botao.setAttribute('aria-current', String(material.id === materialSelecionadoId));
         botao.append(criarElemento('strong', material.nome), criarElemento('small',
-            quantidadeEstoque(material.quantidadeDisponivel, material.unidadeMedida) + ' disponíveis'));
+            'Disponível ' + quantidadeEstoque(material.quantidadeDisponivel)));
         botao.addEventListener('click', () => {
             abrirMaterialEstoque(material, true).catch((erro) => comunicar(erro.message, true));
         });
@@ -88,9 +88,9 @@ async function abrirMaterialEstoque(material, focar = false) {
     elemento('ficha-material').hidden = false;
     elemento('titulo-material').textContent = material.nome;
     elemento('saldo-material').textContent =
-        'Disponível ' + quantidadeEstoque(material.quantidadeDisponivel, material.unidadeMedida)
-        + ' · Físico ' + quantidadeEstoque(material.quantidadeFisica, material.unidadeMedida)
-        + ' · Reservado ' + quantidadeEstoque(material.quantidadeReservada, material.unidadeMedida);
+        'Disponível ' + quantidadeEstoque(material.quantidadeDisponivel)
+        + ' · Físico ' + quantidadeEstoque(material.quantidadeFisica)
+        + ' · Reservado ' + quantidadeEstoque(material.quantidadeReservada);
     elemento('renomear-material').elements.nome.value = material.nome;
 
     const extrato = elemento('extrato-material');
@@ -106,8 +106,7 @@ async function abrirMaterialEstoque(material, focar = false) {
 
         for (const movimento of movimentos) {
             const linha = criarElemento('div', '', 'registro');
-            const titulo = tiposDeMovimento[movimento.tipo] + ' · '
-                + quantidadeEstoque(movimento.quantidade, material.unidadeMedida);
+            const titulo = tiposDeMovimento[movimento.tipo] + ' · ' + quantidadeEstoque(movimento.quantidade);
             const detalhes = dataMovimento.format(new Date(movimento.ocorridaEm))
                 + (movimento.motivo ? ' · ' + movimento.motivo : '');
             linha.append(criarElemento('strong', titulo), criarElemento('small', detalhes));
@@ -132,8 +131,8 @@ function renderizarPendenciasEstoque(pendencias) {
         descricao.append(criarElemento('strong', pendencia.materialNome), document.createElement('br'),
             criarElemento('small', 'Encomenda ' + pendencia.encomendaCodigo), document.createElement('br'),
             criarElemento('small',
-                'Faltam ' + quantidadeEstoque(pendencia.quantidadePendente, pendencia.unidadeMedida)
-                + ' · Disponível ' + quantidadeEstoque(pendencia.quantidadeDisponivel, pendencia.unidadeMedida)));
+                'Faltam ' + quantidadeEstoque(pendencia.quantidadePendente)
+                + ' · Disponível ' + quantidadeEstoque(pendencia.quantidadeDisponivel)));
 
         const botao = criarElemento('button', 'Dar baixa', 'secundario');
         botao.type = 'button';
@@ -145,7 +144,7 @@ function renderizarPendenciasEstoque(pendencias) {
                 const resultado = await api('/materiais/pendencias/' + pendencia.id + '/baixas', 'POST');
                 const mensagem = resultado.quantidadePendente > 0
                     ? 'Baixa parcial registrada. Ainda faltam '
-                        + quantidadeEstoque(resultado.quantidadePendente, resultado.unidadeMedida) + '.'
+                        + quantidadeEstoque(resultado.quantidadePendente) + '.'
                     : 'Pendência quitada.';
                 await atualizarEstoqueAposSalvar(mensagem);
             } catch (erro) {
