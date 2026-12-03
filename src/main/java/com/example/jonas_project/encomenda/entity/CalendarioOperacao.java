@@ -7,14 +7,19 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 /** Datas da operação são interpretadas no fuso da loja, não no do servidor. */
-final class CalendarioOperacao {
+public final class CalendarioOperacao {
     private static final ZoneId FUSO = ZoneId.of("America/Fortaleza");
 
     private CalendarioOperacao() {
     }
 
-    static LocalDate dia(Instant quando) {
+    public static LocalDate dia(Instant quando) {
         return LocalDate.ofInstant(quando, FUSO);
+    }
+
+    /** Primeiro instante do dia no fuso da loja; o dia seguinte serve de limite exclusivo de um período. */
+    public static Instant inicioDoDia(LocalDate dia) {
+        return dia.atStartOfDay(FUSO).toInstant();
     }
 
     static void exigirHojeOuFuturo(LocalDate data, LocalDate hoje, String campo) {
