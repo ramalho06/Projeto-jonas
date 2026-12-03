@@ -106,6 +106,8 @@ O [documento de gestão de funcionários](docs/gestao-funcionarios.md) descreve 
 
 O [documento de auditoria de encomendas](docs/auditoria-encomendas.md) descreve os eventos gravados no histórico, o formato em JSON e a organização da entidade `Encomenda`.
 
+O [documento do painel da aba Início](docs/painel-inicio.md) descreve os indicadores do período, os valores visíveis só ao administrador e o novo modal de cadastro de encomenda.
+
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
 O navegador mantém o login em um cookie por até uma hora, inclusive ao
@@ -148,6 +150,7 @@ da encomenda no lugar de `{codigo}`.
 | POST | `/auth/cadastro` | Criar uma conta com perfil `CLIENTE` |
 | POST | `/auth/login` | Receber o JWT |
 | GET | `/auth/sessao` | Consultar o usuário logado e seu perfil |
+| GET | `/indicadores?inicio=&fim=` | Indicadores do painel no período, com datas `AAAA-MM-DD` inclusivas. Sem datas, usa os últimos 30 dias. Os valores em dinheiro (`valores`) só vêm para `ADMINISTRADOR`. |
 | POST | `/usuarios/funcionarios` | Criar uma conta com perfil `FUNCIONARIO`. Só `ADMINISTRADOR`. Recebe `nome`, `email` e `senha`. |
 | PATCH | `/usuarios/funcionarios/{id}` | Alterar `nome` e `email` de um funcionário. Só `ADMINISTRADOR`. Segue as mesmas regras do cadastro, inclusive `409` para e-mail já usado. |
 | PATCH | `/usuarios/funcionarios/{id}/situacao` | Ativar ou desativar um funcionário. Só `ADMINISTRADOR`. Recebe `ativo` (`true` ou `false`). A conta desativada perde o acesso na próxima requisição. |
