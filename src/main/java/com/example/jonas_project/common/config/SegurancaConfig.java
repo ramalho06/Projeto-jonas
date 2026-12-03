@@ -55,6 +55,9 @@ public class SegurancaConfig {
                 pathPattern(HttpMethod.GET, "/auth/csrf"), pathPattern(HttpMethod.GET, "/"),
                 pathPattern(HttpMethod.GET, "/index.html"), pathPattern(HttpMethod.GET, "/celebra.css"),
                 pathPattern(HttpMethod.GET, "/celebra.js"), pathPattern(HttpMethod.GET, "/estoque.js"),
+                // só a documentação é pública; as rotas que ela descreve continuam exigindo o JWT
+                pathPattern(HttpMethod.GET, "/swagger-ui.html"), pathPattern(HttpMethod.GET, "/swagger-ui/**"),
+                pathPattern(HttpMethod.GET, "/v3/api-docs/**"), pathPattern(HttpMethod.GET, "/v3/api-docs"),
                 pathPattern("/error"));
         DefaultBearerTokenResolver bearer = new DefaultBearerTokenResolver();
         CookieCsrfTokenRepository tokensCsrf = new CookieCsrfTokenRepository();
