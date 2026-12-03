@@ -7,6 +7,6 @@ import java.util.List;
 
 public record CriarEncomendaRequest(Long clienteId, CanalOrigem canalOrigem,
                                    LocalDate dataSolicitada, List<Item> itens) {
-    public record Item(String tipoProduto, int quantidade, String personalizacao) {
+    public record Item(String tipoProduto, int quantidade, String personalizacao, Long materialId) {
     }
 }

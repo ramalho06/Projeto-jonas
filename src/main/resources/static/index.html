@@ -6,6 +6,7 @@
     <title>Celebra | Gestão de encomendas</title>
     <link rel="stylesheet" href="/celebra.css">
     <script src="/celebra.js" defer></script>
+    <script src="/estoque.js" defer></script>
 </head>
 <body>
 <header class="barra">
@@ -42,32 +43,41 @@
             <button type="button" data-pagina="inicio" aria-pressed="true">Início</button>
             <button type="button" data-pagina="clientes" aria-pressed="false">Clientes</button>
             <button type="button" data-pagina="encomendas" aria-pressed="false">Encomendas</button>
+            <button type="button" data-pagina="estoque" aria-pressed="false">Estoque</button>
             <button type="button" data-pagina="funcionarios" aria-pressed="false" hidden>Funcionários</button>
         </nav>
 
         <section id="pagina-inicio" class="pagina">
             <h1>Início</h1>
-            <form id="criar-encomenda" class="bloco formulario-inicio">
-                <h2>Nova encomenda</h2>
-                <label>Cliente <select name="clienteId" required></select></label>
-                <label>Canal de origem
-                    <select name="canalOrigem" required>
-                        <option value="WHATSAPP">WhatsApp</option>
-                        <option value="INSTAGRAM">Instagram</option>
-                        <option value="PRESENCIAL">Presencial</option>
-                        <option value="TELEFONE">Telefone</option>
-                        <option value="PORTAL">Portal</option>
-                    </select>
-                </label>
-                <label>Data solicitada <input name="dataSolicitada" type="date" required></label>
-                <fieldset>
-                    <legend>Itens</legend>
-                    <div id="itens-formulario"></div>
-                    <button id="adicionar-item" class="secundario" type="button">Adicionar outro item</button>
-                </fieldset>
-                <p id="encomenda-sem-cliente" hidden>Cadastre um cliente na aba Clientes para criar uma encomenda.</p>
-                <button id="salvar-encomenda" type="submit">Cadastrar encomenda</button>
+            <form id="filtro-indicadores" class="filtros" aria-label="Período do painel">
+                <label>De <input name="inicio" type="date" data-qualquer-data required></label>
+                <label>Até <input name="fim" type="date" data-qualquer-data required></label>
+                <button class="secundario" type="submit">Aplicar</button>
             </form>
+            <p id="periodo-indicadores" role="status"></p>
+
+            <section aria-labelledby="titulo-movimento">
+                <h2 id="titulo-movimento">Movimento no período</h2>
+                <div id="cartoes-movimento" class="cartoes"></div>
+            </section>
+
+            <section id="bloco-valores" aria-labelledby="titulo-valores" hidden>
+                <h2 id="titulo-valores">Valores no período</h2>
+                <div id="cartoes-valores" class="cartoes"></div>
+            </section>
+
+            <div class="colunas">
+                <section class="bloco" aria-labelledby="titulo-canais">
+                    <h2 id="titulo-canais">Canais de origem</h2>
+                    <p>Encomendas cadastradas no período, por canal.</p>
+                    <div id="lista-canais" class="barras"></div>
+                </section>
+                <section class="bloco" aria-labelledby="titulo-situacao">
+                    <h2 id="titulo-situacao">Situação atual</h2>
+                    <p>Todas as encomendas agora, sem o filtro de período.</p>
+                    <div id="lista-situacao" class="barras"></div>
+                </section>
+            </div>
         </section>
 
         <section id="pagina-clientes" class="pagina" hidden>
@@ -84,6 +94,66 @@
                     <div id="lista-clientes" class="lista"></div>
                 </section>
             </div>
+        </section>
+
+        <section id="pagina-estoque" class="pagina" hidden>
+            <h1>Estoque</h1>
+            <p id="estoque-carregando" role="status" hidden>Carregando estoque…</p>
+
+            <div class="colunas">
+                <div class="estoque-catalogo">
+                    <form id="criar-material" class="bloco">
+                        <h2>Novo material</h2>
+                        <label>Nome <input name="nome" maxlength="255" required></label>
+                        <button type="submit">Cadastrar material</button>
+                    </form>
+
+                    <section aria-labelledby="titulo-lista-materiais">
+                        <h2 id="titulo-lista-materiais">Materiais cadastrados</h2>
+                        <div id="lista-materiais" class="lista"></div>
+                    </section>
+                </div>
+
+                <section id="ficha-material" class="bloco" aria-labelledby="titulo-material" hidden>
+                    <h2 id="titulo-material" tabindex="-1">Material</h2>
+                    <p id="saldo-material"></p>
+
+                    <form id="renomear-material">
+                        <label>Nome <input name="nome" maxlength="255" required></label>
+                        <button class="secundario" type="submit">Salvar nome</button>
+                    </form>
+
+                    <form id="movimentar-material" class="acao">
+                        <h3>Nova movimentação</h3>
+                        <label>Tipo
+                            <select name="tipo">
+                                <option value="ENTRADA">Entrada</option>
+                                <option value="SAIDA">Saída</option>
+                                <option value="PERDA">Perda</option>
+                            </select>
+                        </label>
+                        <label>Quantidade
+                            <input name="quantidade" type="number" min="0.001" step="0.001" required>
+                        </label>
+                        <label>Motivo <textarea name="motivo" rows="2" required></textarea></label>
+                        <button type="submit">Registrar movimentação</button>
+                    </form>
+
+                    <section class="acao" aria-labelledby="titulo-extrato">
+                        <h3 id="titulo-extrato">Extrato de estoque</h3>
+                        <div id="extrato-material" class="lista"></div>
+                    </section>
+
+                    <form id="excluir-material" class="acao">
+                        <button class="perigo-forte" type="submit">Excluir material</button>
+                    </form>
+                </section>
+            </div>
+
+            <section class="estoque-pendencias" aria-labelledby="titulo-pendencias-estoque">
+                <h2 id="titulo-pendencias-estoque">Itens pendentes</h2>
+                <div id="lista-pendencias-estoque" class="lista"></div>
+            </section>
         </section>
 
         <section id="pagina-funcionarios" class="pagina" hidden>
@@ -135,7 +205,42 @@
         </section>
 
         <section id="pagina-encomendas" class="pagina" hidden>
-            <h1>Encomendas</h1>
+            <div class="cabecalho-pagina">
+                <h1>Encomendas</h1>
+                <button id="abrir-encomenda" type="button">Nova encomenda</button>
+            </div>
+
+            <dialog id="modal-encomenda" aria-labelledby="titulo-modal-encomenda">
+                <form id="criar-encomenda" class="formulario-encomenda">
+                    <h2 id="titulo-modal-encomenda">Nova encomenda</h2>
+                    <p class="mensagem" role="alert" hidden></p>
+                    <label>Cliente <select name="clienteId" required></select></label>
+                    <label>Canal de origem
+                        <select name="canalOrigem" required>
+                            <option value="WHATSAPP">WhatsApp</option>
+                            <option value="INSTAGRAM">Instagram</option>
+                            <option value="PRESENCIAL">Presencial</option>
+                            <option value="TELEFONE">Telefone</option>
+                            <option value="PORTAL">Portal</option>
+                        </select>
+                    </label>
+                    <label>Data solicitada <input name="dataSolicitada" type="date" required></label>
+                    <fieldset>
+                        <legend>Itens</legend>
+                        <div id="itens-formulario"></div>
+                        <button id="adicionar-item" class="secundario" type="button">Adicionar outro item</button>
+                    </fieldset>
+                    <p id="encomenda-sem-cliente" hidden>Cadastre um cliente na aba Clientes para criar uma encomenda.</p>
+                    <p id="encomenda-sem-material" hidden>
+                        Cadastre um material no estoque para criar uma encomenda.
+                    </p>
+                    <div class="acoes-modal">
+                        <button class="secundario" type="button" data-fechar>Cancelar</button>
+                        <button id="salvar-encomenda" type="submit">Cadastrar encomenda</button>
+                    </div>
+                </form>
+            </dialog>
+
             <div class="colunas">
                 <section aria-labelledby="titulo-encomendas">
                     <h2 id="titulo-encomendas">Histórico de encomendas</h2>
@@ -250,6 +355,10 @@
     <div class="item-formulario">
         <label>Produto <input name="tipoProduto" required maxlength="255"></label>
         <label>Quantidade <input name="quantidade" type="number" min="1" max="2147483647" step="1" value="1" required></label>
+        <label class="linha-inteira">
+            Material de estoque
+            <select name="materialId" required></select>
+        </label>
         <label class="linha-inteira">Personalização <textarea name="personalizacao" rows="2" required></textarea></label>
         <button class="secundario remover-item" type="button">Remover item</button>
     </div>

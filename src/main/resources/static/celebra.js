@@ -8,19 +8,43 @@ const statusEncomenda = {
     PENDENTE: 'Pendente', APROVADA: 'Aprovada', REPROVADA: 'Reprovada',
     EM_PRODUCAO: 'Em produção', PRONTA: 'Pronta', ENTREGUE: 'Entregue', CANCELADA: 'Cancelada'
 };
+const canais = { WHATSAPP: 'WhatsApp', INSTAGRAM: 'Instagram', PRESENCIAL: 'Presencial', TELEFONE: 'Telefone', PORTAL: 'Portal' };
+// rótulos das mudanças de status no período, na ordem do fluxo
+const mudancasDoPeriodo = {
+    APROVADA: 'Aprovadas', EM_PRODUCAO: 'Em produção', PRONTA: 'Prontas', ENTREGUE: 'Entregues',
+    CANCELADA: 'Canceladas', REPROVADA: 'Reprovadas'
+};
 const formas = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRA: 'Outra' };
 
 let fichaAtual;
+let pagamentosDaFicha;
 let chavePagamento;
 let requisicaoFicha = 0;
 let encomendasCadastradas = [];
+let materiaisCadastrados = [];
 
-function comunicar(texto, erro = false) {
+const temporizadoresDeMensagem = new WeakMap();
+
+function comunicar(texto, erro = false, duracao = 0) {
     // com um modal aberto, a mensagem precisa aparecer dentro dele
     const mensagem = document.querySelector('dialog[open] .mensagem') || elemento('mensagem');
+
+    clearTimeout(temporizadoresDeMensagem.get(mensagem));
+    temporizadoresDeMensagem.delete(mensagem);
+
     mensagem.textContent = texto;
     mensagem.classList.toggle('erro', erro);
     mensagem.hidden = !texto;
+
+    if (texto && !erro && duracao > 0) {
+        const temporizador = setTimeout(() => {
+            mensagem.hidden = true;
+            mensagem.textContent = '';
+            temporizadoresDeMensagem.delete(mensagem);
+        }, duracao);
+
+        temporizadoresDeMensagem.set(mensagem, temporizador);
+    }
 }
 
 // Aviso antes de qualquer mudança, reaproveitável em qualquer aba. Resolve true só se a pessoa confirmar.
@@ -59,6 +83,7 @@ async function api(caminho, metodo = 'GET', corpo) {
             : dados?.detail || dados?.message || 'Falha na operação (' + resposta.status + ').';
         const erro = new Error(mensagem);
         erro.status = resposta.status;
+        erro.codigo = dados?.codigo;
         throw erro;
     }
     return dados;
@@ -82,7 +107,7 @@ function aoEnviar(id, acao) {
         } finally {
             formulario.removeAttribute('aria-busy');
             botao.disabled = id === 'entrega' && !elemento('entrega-pendente').hidden
-                || id === 'criar-encomenda' && formulario.elements.clienteId.options.length < 2;
+                || id === 'criar-encomenda' && !cadastroEncomendaDisponivel();
         }
     });
 }
@@ -103,6 +128,7 @@ function ativarPagina(pagina) {
 }
 
 function voltarAoLogin() {
+    limparEstoque();
     fecharFicha();
     encomendasCadastradas = [];
     elemento('filtro-status').value = '';
@@ -114,10 +140,17 @@ function voltarAoLogin() {
     }
     document.querySelector('[data-pagina="funcionarios"]').hidden = true;
     fecharModais();
+    for (const id of ['cartoes-movimento', 'cartoes-valores', 'lista-canais', 'lista-situacao']) {
+        elemento(id).replaceChildren();
+    }
+    elemento('bloco-valores').hidden = true;
+    elemento('periodo-indicadores').textContent = '';
+    periodoEscolhido = false;
     elemento('lista-funcionarios').replaceChildren();
-    for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
+    for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'filtro-indicadores', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
         elemento(id).reset();
     }
+    materiaisCadastrados = [];
     reiniciarEncomenda();
     ativarPagina('inicio');
     comunicar('');
@@ -138,8 +171,35 @@ function mostrarClientes(clientes) {
     }
     if ([...seletor.options].some((opcao) => opcao.value === selecionado)) seletor.value = selecionado;
     if (!clientes.length) lista.append(criarElemento('p', 'Cadastre um cliente para abrir a primeira encomenda.'));
-    elemento('salvar-encomenda').disabled = !clientes.length;
+    elemento('salvar-encomenda').disabled = !cadastroEncomendaDisponivel();
     elemento('encomenda-sem-cliente').hidden = clientes.length > 0;
+}
+
+function preencherSeletorMaterial(seletor) {
+    const selecionado = seletor.value;
+    seletor.replaceChildren(new Option('Selecione um material', ''));
+
+    for (const material of materiaisCadastrados) {
+        seletor.add(new Option(material.nome, material.id));
+    }
+
+    if ([...seletor.options].some((opcao) => opcao.value === selecionado)) {
+        seletor.value = selecionado;
+    }
+}
+
+function cadastroEncomendaDisponivel() {
+    const clientes = elemento('criar-encomenda').elements.clienteId;
+    return clientes.options.length > 1 && materiaisCadastrados.length > 0;
+}
+
+function mostrarMateriaisDaEncomenda(materiais) {
+    materiaisCadastrados = materiais;
+    for (const seletor of elemento('itens-formulario').querySelectorAll('[name="materialId"]')) {
+        preencherSeletorMaterial(seletor);
+    }
+    elemento('encomenda-sem-material').hidden = materiais.length > 0;
+    elemento('salvar-encomenda').disabled = !cadastroEncomendaDisponivel();
 }
 
 function mostrarEncomendas(encomendas) {
@@ -193,6 +253,7 @@ function destacarFicha() {
 
 function fecharFicha() {
     fichaAtual = undefined;
+    pagamentosDaFicha = undefined;
     chavePagamento = undefined;
     requisicaoFicha++;
     elemento('ficha-vazia').hidden = false;
@@ -203,6 +264,7 @@ function fecharFicha() {
 function adicionarItem() {
     const lista = elemento('itens-formulario');
     const item = elemento('modelo-item').content.firstElementChild.cloneNode(true);
+    preencherSeletorMaterial(item.querySelector('[name="materialId"]'));
     const remover = item.querySelector('.remover-item');
     remover.addEventListener('click', () => {
         item.remove();
@@ -230,7 +292,8 @@ function formatarData(data) {
 
 function atualizarDatasMinimas() {
     const hoje = calendarioOperacao.format(new Date());
-    for (const campo of document.querySelectorAll('input[type="date"]')) {
+    // os campos marcados (como o período do painel) aceitam datas passadas
+    for (const campo of document.querySelectorAll('input[type="date"]:not([data-qualquer-data])')) {
         campo.min = hoje;
     }
 }
@@ -259,6 +322,7 @@ function apresentarFicha(encomenda, pagamentos, focarFicha) {
         chavePagamento = undefined;
     }
     fichaAtual = encomenda;
+    pagamentosDaFicha = pagamentos;
     mostrarFicha(encomenda, pagamentos);
     destacarFicha();
     if (focarFicha) elemento('titulo-ficha').focus();
@@ -283,8 +347,11 @@ function mostrarFicha(encomenda, pagamentos) {
     }
     if (encomenda.motivoCancelamento) dados.push(['Motivo do cancelamento', encomenda.motivoCancelamento]);
     mostrarDados('ficha-dados', dados);
-    elemento('ficha-itens').replaceChildren(...encomenda.itens.map((item) =>
-        criarElemento('li', item.quantidade + ' × ' + item.tipoProduto + ' — ' + item.personalizacao)));
+    elemento('ficha-itens').replaceChildren(...encomenda.itens.map((item) => {
+        const descricao = item.quantidade + ' × ' + item.tipoProduto + ' — ' + item.personalizacao;
+        const material = item.material ? ' · Material de estoque ' + item.material.nome : '';
+        return criarElemento('li', descricao + material);
+    }));
 
     const status = encomenda.status;
     const preparada = encomenda.cienciaEm && encomenda.materiaisConferidosEm;
@@ -320,16 +387,76 @@ async function atualizarEncomenda(sufixo, metodo, corpo, mensagem) {
     comunicar(mensagem);
 }
 
+function cartao(rotulo, valor) {
+    const novo = criarElemento('div', '', 'cartao');
+    novo.append(criarElemento('span', rotulo), criarElemento('strong', String(valor)));
+    return novo;
+}
+
+// Barras horizontais proporcionais ao maior valor da lista; o número fica escrito ao lado.
+function mostrarBarras(lista, linhas, vazio) {
+    const maior = Math.max(1, ...linhas.map(({ quantidade }) => quantidade));
+    lista.replaceChildren(...linhas.map(({ rotulo, quantidade }) => {
+        const linha = criarElemento('div', '', 'barra');
+        const trilho = criarElemento('span', '', 'trilho');
+        const preenchido = criarElemento('span', '', 'preenchido');
+        preenchido.style.width = (quantidade / maior * 100) + '%';
+        trilho.append(preenchido);
+        trilho.setAttribute('aria-hidden', 'true');
+        linha.append(criarElemento('span', rotulo), trilho, criarElemento('strong', String(quantidade)));
+        return linha;
+    }));
+    if (!linhas.length) lista.append(criarElemento('p', vazio));
+}
+
+// Enquanto ninguém aplica um filtro, a API decide o período (últimos 30 dias), que avança com o calendário.
+let periodoEscolhido = false;
+
+async function carregarIndicadores() {
+    const formulario = elemento('filtro-indicadores');
+    const parametros = new URLSearchParams();
+    if (periodoEscolhido) {
+        parametros.set('inicio', formulario.elements.inicio.value);
+        parametros.set('fim', formulario.elements.fim.value);
+    }
+    const dados = await api('/indicadores?' + parametros);
+    formulario.elements.inicio.value = dados.inicio;
+    formulario.elements.fim.value = dados.fim;
+    elemento('periodo-indicadores').textContent =
+        'Período de ' + formatarData(dados.inicio) + ' a ' + formatarData(dados.fim) + '.';
+
+    elemento('cartoes-movimento').replaceChildren(cartao('Cadastradas', dados.cadastradas),
+        ...Object.entries(mudancasDoPeriodo).map(([status, rotulo]) => cartao(rotulo, dados.mudancasDeStatus[status])));
+
+    // a API só manda valores para o administrador
+    elemento('bloco-valores').hidden = !dados.valores;
+    if (dados.valores) {
+        const { vendido, recebido, valorMedioPorPedido } = dados.valores;
+        elemento('cartoes-valores').replaceChildren(cartao('Vendido (aprovado)', moeda.format(vendido)),
+            cartao('Recebido', moeda.format(recebido)),
+            cartao('Valor médio por pedido', valorMedioPorPedido === null ? '—' : moeda.format(valorMedioPorPedido)));
+    }
+
+    mostrarBarras(elemento('lista-canais'),
+        dados.canais.map(({ canal, quantidade }) => ({ rotulo: canais[canal], quantidade })),
+        'Nenhuma encomenda cadastrada no período.');
+    mostrarBarras(elemento('lista-situacao'),
+        Object.entries(dados.situacaoAtual).map(([status, quantidade]) => ({ rotulo: statusEncomenda[status], quantidade })),
+        'Nenhuma encomenda cadastrada.');
+}
+
 async function carregarPainel() {
-    const [usuario, clientes, encomendas] = await Promise.all([
-        api('/auth/sessao'), api('/clientes/listar'), api('/encomendas')
+    const [usuario, clientes, encomendas, materiais] = await Promise.all([
+        api('/auth/sessao'), api('/clientes/listar'), api('/encomendas'), api('/materiais')
     ]);
     const administrador = usuario.perfil === 'ADMINISTRADOR';
     // só esconde a aba; quem barra o funcionário é o 403 do backend
     document.querySelector('[data-pagina="funcionarios"]').hidden = !administrador;
     // a lista de funcionários não pode impedir o admin de entrar no painel
     if (administrador) carregarFuncionarios().catch((erro) => comunicar(erro.message, true));
+    carregarIndicadores().catch((erro) => comunicar(erro.message, true));
     mostrarClientes(clientes);
+    mostrarMateriaisDaEncomenda(materiais);
     mostrarEncomendas(encomendas);
     elemento('login').reset();
     elemento('acesso').hidden = true;
@@ -509,12 +636,14 @@ aoEnviar('criar-encomenda', async (dados) => {
     const itens = [...elemento('itens-formulario').children].map((item) => ({
         tipoProduto: item.querySelector('[name="tipoProduto"]').value,
         quantidade: Number(item.querySelector('[name="quantidade"]').value),
-        personalizacao: item.querySelector('[name="personalizacao"]').value
+        personalizacao: item.querySelector('[name="personalizacao"]').value,
+        materialId: Number(item.querySelector('[name="materialId"]').value)
     }));
     const encomenda = await api('/encomendas', 'POST', {
         clienteId: Number(dados.clienteId), canalOrigem: dados.canalOrigem,
         dataSolicitada: dados.dataSolicitada, itens
     });
+    fecharModais();
     reiniciarEncomenda();
     requisicaoFicha++;
     elemento('filtro-status').value = '';
@@ -522,6 +651,21 @@ aoEnviar('criar-encomenda', async (dados) => {
     ativarPagina('encomendas');
     apresentarFicha(encomenda, { totalPago: 0, saldoEmAberto: null, pagamentos: [] }, true);
     comunicar('Encomenda cadastrada.');
+});
+
+aoEnviar('filtro-indicadores', async () => {
+    periodoEscolhido = true;
+    await carregarIndicadores();
+});
+
+elemento('abrir-encomenda').addEventListener('click', () => {
+    comunicar('');
+    elemento('modal-encomenda').showModal();
+});
+elemento('modal-encomenda').querySelector('[data-fechar]').addEventListener('click', fecharModais);
+elemento('modal-encomenda').addEventListener('close', () => {
+    reiniciarEncomenda();
+    elemento('modal-encomenda').querySelector('.mensagem').hidden = true;
 });
 
 aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
@@ -532,7 +676,39 @@ aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
 aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {
     alteracoesConsultadas: fichaAtual.numeroAlteracoes
 }, 'Preparo confirmado.'));
-aoEnviar('producao', async () => atualizarEncomenda('producao', 'PATCH', undefined, 'Produção iniciada.'));
+aoEnviar('producao', async () => {
+    const codigo = fichaAtual.codigo;
+    const caminho = '/encomendas/' + encodeURIComponent(codigo) + '/producao';
+    let encomenda;
+    let mensagem = 'Produção iniciada.';
+
+    try {
+        encomenda = await api(caminho, 'PATCH');
+    } catch (erro) {
+        if (erro.codigo !== 'ESTOQUE_INSUFICIENTE') throw erro;
+        if (fichaAtual?.codigo !== codigo) return;
+
+        const confirmou = await confirmar(
+            'Faltam materiais para esta encomenda. O estoque vai baixar o que estiver '
+            + 'disponível e registrar o restante como pendente.',
+            'Iniciar mesmo assim'
+        );
+        if (!confirmou || fichaAtual?.codigo !== codigo) return;
+
+        encomenda = await api(caminho + '?confirmarFalta=true', 'PATCH');
+        mensagem = 'Produção iniciada. Consulte as pendências de material no estoque.';
+    }
+
+    mostrarEncomendas(encomendasCadastradas.map((registro) =>
+        registro.codigo === codigo ? { ...registro, status: encomenda.status } : registro
+    ));
+
+    if (fichaAtual?.codigo === codigo) {
+        requisicaoFicha++;
+        apresentarFicha(encomenda, pagamentosDaFicha);
+    }
+    comunicar(mensagem);
+});
 aoEnviar('pronta', async () => atualizarEncomenda('pronta', 'PATCH', undefined, 'Encomenda pronta.'));
 aoEnviar('entrega', async (dados) => atualizarEncomenda('entrega', 'PATCH', dados, 'Entrega registrada.'));
 aoEnviar('cancelamento', async (dados, formulario) => {
@@ -574,7 +750,11 @@ filtroStatus.addEventListener('change', () => {
     renderizarEncomendas();
 });
 for (const botao of document.querySelectorAll('[data-pagina]')) {
-    botao.addEventListener('click', () => ativarPagina(botao.dataset.pagina));
+    botao.addEventListener('click', () => {
+        ativarPagina(botao.dataset.pagina);
+        // os números mudam a cada ação nas outras abas
+        if (botao.dataset.pagina === 'inicio') carregarIndicadores().catch((erro) => comunicar(erro.message, true));
+    });
 }
 adicionarItem();
 atualizarDatasMinimas();

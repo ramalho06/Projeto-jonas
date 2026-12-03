@@ -17,6 +17,10 @@ public record EncomendaResponse(String codigo, Long clienteId, String cliente, C
                                 Instant materiaisConferidosEm, Instant entregueEm, ModalidadeEntrega modalidadeEntrega,
                                 String motivoCancelamento,
                                 List<Item> itens) {
-    public record Item(Long id, String tipoProduto, int quantidade, String personalizacao) {
+    public record Item(Long id, String tipoProduto, int quantidade, String personalizacao,
+                       MaterialDoItem material) {
+    }
+
+    public record MaterialDoItem(Long id, String nome) {
     }
 }

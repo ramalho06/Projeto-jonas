@@ -19,6 +19,7 @@ import java.time.Instant;
 
 import static com.example.jonas_project.common.exception.ValidacaoDominio.texto;
 import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalPositivo;
+import static com.example.jonas_project.common.exception.ValidacaoDominio.decimalComPrecisao;
 
 @Entity
 @Table(name = "materiais")
@@ -33,6 +34,9 @@ public class Material {
     @Column(name = "unidade_medida", nullable = false)
     private String unidadeMedida;
 
+    @Column(nullable = false)
+    private boolean arquivado;
+
     @Column(name = "quantidade_fisica", nullable = false, precision = 15, scale = 3)
     private BigDecimal quantidadeFisica = BigDecimal.ZERO.setScale(3);
 
@@ -46,8 +50,27 @@ public class Material {
     }
 
     public Material(String nome, String unidadeMedida) {
-        this.nome = texto(nome, "o nome do material");
-        this.unidadeMedida = texto(unidadeMedida, "a unidade de medida");
+        renomear(nome);
+        this.unidadeMedida = texto(unidadeMedida, "a unidade de medida", 255);
+    }
+
+    public void renomear(String novoNome) {
+        exigirAtivo();
+        this.nome = texto(novoNome, "o nome do material", 255);
+    }
+
+    public boolean isArquivado() {
+        return arquivado;
+    }
+
+    public void arquivar() {
+        arquivado = true;
+    }
+
+    public void exigirAtivo() {
+        if (arquivado) {
+            throw new RegraNegocioException("Este material está arquivado.");
+        }
     }
 
     public BigDecimal saldoDisponivel() {
@@ -55,15 +78,28 @@ public class Material {
     }
 
     public MovimentacaoEstoque registrarEntrada(BigDecimal quantidade, Usuario autor, Instant quando) {
+        return registrarEntrada(quantidade, autor, quando, null);
+    }
+
+    public MovimentacaoEstoque registrarEntrada(BigDecimal quantidade, Usuario autor,
+                                               Instant quando, String motivo) {
         BigDecimal entrada = decimalPositivo(quantidade, 3, "A quantidade de entrada");
-        MovimentacaoEstoque movimento = new MovimentacaoEstoque(this, null, TipoMovimentacaoEstoque.ENTRADA,
-                entrada, autor, quando, null);
-        quantidadeFisica = quantidadeFisica.add(entrada);
+        BigDecimal novoSaldo = decimalComPrecisao(
+                quantidadeFisica.add(entrada), 15, 3, "O estoque físico");
+
+        MovimentacaoEstoque movimento = new MovimentacaoEstoque(
+                this, null, TipoMovimentacaoEstoque.ENTRADA, entrada, autor, quando, motivo);
+        quantidadeFisica = novoSaldo;
         return movimento;
     }
 
     public MovimentacaoEstoque registrarSaida(BigDecimal quantidade, Usuario autor, Instant quando) {
-        return retirarDisponivel(quantidade, autor, quando, TipoMovimentacaoEstoque.SAIDA, null);
+        return registrarSaida(quantidade, autor, quando, null);
+    }
+
+    public MovimentacaoEstoque registrarSaida(BigDecimal quantidade, Usuario autor,
+                                             Instant quando, String motivo) {
+        return retirarDisponivel(quantidade, autor, quando, TipoMovimentacaoEstoque.SAIDA, motivo);
     }
 
     public MovimentacaoEstoque registrarPerda(BigDecimal quantidade, Usuario autor, Instant quando, String motivo) {

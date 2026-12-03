@@ -9,15 +9,19 @@ import com.example.jonas_project.encomenda.dto.EncomendaResponse;
 import com.example.jonas_project.encomenda.dto.EncomendaResumoResponse;
 import com.example.jonas_project.encomenda.dto.RegistrarEntregaRequest;
 import com.example.jonas_project.encomenda.service.EncomendaService;
+import com.example.jonas_project.material.exception.EstoqueInsuficienteException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -65,8 +69,18 @@ public class EncomendaController {
     }
 
     @PatchMapping("/{codigo}/producao")
-    public EncomendaResponse iniciarProducao(@PathVariable String codigo, @AuthenticationPrincipal Jwt jwt) {
-        return encomendas.iniciarProducao(codigo, Long.valueOf(jwt.getSubject()));
+    public EncomendaResponse iniciarProducao(
+            @PathVariable String codigo,
+            @RequestParam(defaultValue = "false") boolean confirmarFalta,
+            @AuthenticationPrincipal Jwt jwt) {
+        return encomendas.iniciarProducao(codigo, Long.valueOf(jwt.getSubject()), confirmarFalta);
+    }
+
+    @ExceptionHandler(EstoqueInsuficienteException.class)
+    ProblemDetail estoqueInsuficiente(EstoqueInsuficienteException erro) {
+        ProblemDetail resposta = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, erro.getMessage());
+        resposta.setProperty("codigo", "ESTOQUE_INSUFICIENTE");
+        return resposta;
     }
 
     @PatchMapping("/{codigo}/pronta")
