@@ -44,15 +44,15 @@ public class EncomendaService {
     }
 
     @Transactional
-    public EncomendaResponse cadastrar(CriarEncomendaRequest requisicao, Long responsavelId) {
+    public EncomendaResponse cadastrar(CriarEncomendaRequest requisicao, Long autorId) {
         if (requisicao.itens() == null || requisicao.itens().isEmpty()) {
             throw new DadosInvalidosException("Informe pelo menos um item da encomenda.");
         }
 
         Cliente cliente = clientes.buscarPorId(obrigatorio(requisicao.clienteId(), "o cliente"));
-        Usuario responsavel = usuarios.buscarAtivo(responsavelId);
+        Usuario autor = usuarios.buscarAtivo(autorId);
         List<ItemEncomenda> itens = requisicao.itens().stream().map(this::criarItem).toList();
-        Encomenda encomenda = new Encomenda("ENC-" + UUID.randomUUID(), cliente, responsavel,
+        Encomenda encomenda = new Encomenda("ENC-" + UUID.randomUUID(), cliente, autor,
                 obrigatorio(requisicao.canalOrigem(), "o canal de origem"),
                 obrigatorio(requisicao.dataSolicitada(), "a data solicitada"), Instant.now(), itens.getFirst());
         itens.subList(1, itens.size()).forEach(encomenda::adicionarItem);

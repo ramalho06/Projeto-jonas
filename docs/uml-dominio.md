@@ -13,7 +13,7 @@ classDiagram
         -Long id
         -String codigo
         -Cliente cliente
-        -Usuario responsavel
+        -Usuario cadastradaPor
         -CanalOrigem canalOrigem
         -LocalDate dataSolicitada
         -Instant cadastradaEm
@@ -132,7 +132,7 @@ classDiagram
 
     Encomenda "1" *-- "1..*" ItemEncomenda : itens do pedido
     Encomenda "0..*" --> "1" Cliente : pertence a
-    Encomenda "0..*" --> "1" Usuario : responsável
+    Encomenda "0..*" --> "1" Usuario : cadastrada por
     Encomenda "0..*" --> "0..1" Usuario : aprovação
     Cliente "0..1" --> "0..1" Usuario : conta do portal
 

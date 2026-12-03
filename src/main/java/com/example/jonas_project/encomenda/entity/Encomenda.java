@@ -55,8 +55,8 @@ public class Encomenda {
     private Cliente cliente;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "responsavel_id", nullable = false)
-    private Usuario responsavel;
+    @JoinColumn(name = "cadastrada_por_id", nullable = false)
+    private Usuario cadastradaPor;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "canal_origem", nullable = false)
@@ -148,11 +148,11 @@ public class Encomenda {
     protected Encomenda() {
     }
 
-    public Encomenda(String codigo, Cliente cliente, Usuario responsavel, CanalOrigem canalOrigem,
+    public Encomenda(String codigo, Cliente cliente, Usuario cadastradaPor, CanalOrigem canalOrigem,
                      LocalDate dataSolicitada, Instant cadastradaEm, ItemEncomenda primeiroItem) {
         this.codigo = texto(codigo, "o código da encomenda");
         this.cliente = Objects.requireNonNull(cliente, "Informe o cliente da encomenda.");
-        this.responsavel = Objects.requireNonNull(responsavel, "Informe o responsável pela encomenda.");
+        this.cadastradaPor = Objects.requireNonNull(cadastradaPor, "Informe quem cadastrou a encomenda.");
         this.canalOrigem = Objects.requireNonNull(canalOrigem, "Informe o canal de origem.");
         this.cadastradaEm = Objects.requireNonNull(cadastradaEm, "Informe o instante do cadastro.");
         this.dataSolicitada = Objects.requireNonNull(dataSolicitada, "Informe a data solicitada.");
@@ -453,8 +453,8 @@ public class Encomenda {
         return cliente;
     }
 
-    public Usuario getResponsavel() {
-        return responsavel;
+    public Usuario getCadastradaPor() {
+        return cadastradaPor;
     }
 
     public CanalOrigem getCanalOrigem() {
