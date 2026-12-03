@@ -4,6 +4,10 @@ import com.example.jonas_project.encomenda.dto.EncomendaResponse;
 import com.example.jonas_project.encomenda.dto.EncomendaResumoResponse;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import com.example.jonas_project.encomenda.entity.ItemEncomenda;
+import com.example.jonas_project.material.entity.Material;
+import com.example.jonas_project.material.entity.MaterialNecessario;
+
+import java.util.List;
 
 public final class EncomendaMapper {
     private EncomendaMapper() {
@@ -27,7 +31,14 @@ public final class EncomendaMapper {
     }
 
     private static EncomendaResponse.Item paraItem(ItemEncomenda item) {
+        List<MaterialNecessario> materiais = item.getMateriais();
+        EncomendaResponse.MaterialDoItem material = null;
+        if (materiais.size() == 1) {
+            Material estoque = materiais.getFirst().material();
+            material = new EncomendaResponse.MaterialDoItem(estoque.getId(), estoque.getNome());
+        }
+
         return new EncomendaResponse.Item(item.getId(), item.getTipoProduto(), item.getQuantidade(),
-                item.getPersonalizacao());
+                item.getPersonalizacao(), material);
     }
 }

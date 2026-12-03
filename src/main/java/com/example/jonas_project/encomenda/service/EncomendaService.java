@@ -13,12 +13,16 @@ import com.example.jonas_project.encomenda.entity.ItemEncomenda;
 import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
 import com.example.jonas_project.encomenda.mapper.EncomendaMapper;
 import com.example.jonas_project.encomenda.repository.EncomendaRepository;
+import com.example.jonas_project.material.entity.Material;
+import com.example.jonas_project.material.entity.MaterialNecessario;
+import com.example.jonas_project.material.service.MaterialService;
 import com.example.jonas_project.pagamento.service.PagamentoService;
 import com.example.jonas_project.usuario.entity.Usuario;
 import com.example.jonas_project.usuario.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -32,13 +36,16 @@ public class EncomendaService {
     private final ClienteService clientes;
     private final UsuarioRepository usuarios;
     private final PagamentoService pagamentos;
+    private final MaterialService materiais;
 
-    public EncomendaService(EncomendaRepository encomendas, ClienteService clientes, UsuarioRepository usuarios,
-                            PagamentoService pagamentos) {
+    public EncomendaService(EncomendaRepository encomendas, ClienteService clientes,
+                            UsuarioRepository usuarios, PagamentoService pagamentos,
+                            MaterialService materiais) {
         this.encomendas = encomendas;
         this.clientes = clientes;
         this.usuarios = usuarios;
         this.pagamentos = pagamentos;
+        this.materiais = materiais;
     }
 
     @Transactional
@@ -121,7 +128,13 @@ public class EncomendaService {
 
     private ItemEncomenda criarItem(CriarEncomendaRequest.Item dados) {
         obrigatorio(dados, "os dados do item");
-        return new ItemEncomenda(texto(dados.tipoProduto(), "o tipo do produto", 255),
-                dados.quantidade(), dados.personalizacao(), List.of());
+        Material material = materiais.buscarPorId(obrigatorio(dados.materialId(), "o material do item"));
+
+        return new ItemEncomenda(
+                texto(dados.tipoProduto(), "o tipo do produto", 255),
+                dados.quantidade(),
+                dados.personalizacao(),
+                List.of(new MaterialNecessario(material, BigDecimal.ONE))
+        );
     }
 }

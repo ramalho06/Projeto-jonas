@@ -14,6 +14,7 @@ let fichaAtual;
 let chavePagamento;
 let requisicaoFicha = 0;
 let encomendasCadastradas = [];
+let materiaisCadastrados = [];
 
 function comunicar(texto, erro = false) {
     // com um modal aberto, a mensagem precisa aparecer dentro dele
@@ -82,7 +83,7 @@ function aoEnviar(id, acao) {
         } finally {
             formulario.removeAttribute('aria-busy');
             botao.disabled = id === 'entrega' && !elemento('entrega-pendente').hidden
-                || id === 'criar-encomenda' && formulario.elements.clienteId.options.length < 2;
+                || id === 'criar-encomenda' && !cadastroEncomendaDisponivel();
         }
     });
 }
@@ -118,6 +119,7 @@ function voltarAoLogin() {
     for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
         elemento(id).reset();
     }
+    materiaisCadastrados = [];
     reiniciarEncomenda();
     ativarPagina('inicio');
     comunicar('');
@@ -138,8 +140,35 @@ function mostrarClientes(clientes) {
     }
     if ([...seletor.options].some((opcao) => opcao.value === selecionado)) seletor.value = selecionado;
     if (!clientes.length) lista.append(criarElemento('p', 'Cadastre um cliente para abrir a primeira encomenda.'));
-    elemento('salvar-encomenda').disabled = !clientes.length;
+    elemento('salvar-encomenda').disabled = !cadastroEncomendaDisponivel();
     elemento('encomenda-sem-cliente').hidden = clientes.length > 0;
+}
+
+function preencherSeletorMaterial(seletor) {
+    const selecionado = seletor.value;
+    seletor.replaceChildren(new Option('Selecione um material', ''));
+
+    for (const material of materiaisCadastrados) {
+        seletor.add(new Option(material.nome + ' (' + material.unidadeMedida + ')', material.id));
+    }
+
+    if ([...seletor.options].some((opcao) => opcao.value === selecionado)) {
+        seletor.value = selecionado;
+    }
+}
+
+function cadastroEncomendaDisponivel() {
+    const clientes = elemento('criar-encomenda').elements.clienteId;
+    return clientes.options.length > 1 && materiaisCadastrados.length > 0;
+}
+
+function mostrarMateriaisDaEncomenda(materiais) {
+    materiaisCadastrados = materiais;
+    for (const seletor of elemento('itens-formulario').querySelectorAll('[name="materialId"]')) {
+        preencherSeletorMaterial(seletor);
+    }
+    elemento('encomenda-sem-material').hidden = materiais.length > 0;
+    elemento('salvar-encomenda').disabled = !cadastroEncomendaDisponivel();
 }
 
 function mostrarEncomendas(encomendas) {
@@ -203,6 +232,7 @@ function fecharFicha() {
 function adicionarItem() {
     const lista = elemento('itens-formulario');
     const item = elemento('modelo-item').content.firstElementChild.cloneNode(true);
+    preencherSeletorMaterial(item.querySelector('[name="materialId"]'));
     const remover = item.querySelector('.remover-item');
     remover.addEventListener('click', () => {
         item.remove();
@@ -283,8 +313,11 @@ function mostrarFicha(encomenda, pagamentos) {
     }
     if (encomenda.motivoCancelamento) dados.push(['Motivo do cancelamento', encomenda.motivoCancelamento]);
     mostrarDados('ficha-dados', dados);
-    elemento('ficha-itens').replaceChildren(...encomenda.itens.map((item) =>
-        criarElemento('li', item.quantidade + ' × ' + item.tipoProduto + ' — ' + item.personalizacao)));
+    elemento('ficha-itens').replaceChildren(...encomenda.itens.map((item) => {
+        const descricao = item.quantidade + ' × ' + item.tipoProduto + ' — ' + item.personalizacao;
+        const material = item.material ? ' · Material de estoque ' + item.material.nome : '';
+        return criarElemento('li', descricao + material);
+    }));
 
     const status = encomenda.status;
     const preparada = encomenda.cienciaEm && encomenda.materiaisConferidosEm;
@@ -321,8 +354,8 @@ async function atualizarEncomenda(sufixo, metodo, corpo, mensagem) {
 }
 
 async function carregarPainel() {
-    const [usuario, clientes, encomendas] = await Promise.all([
-        api('/auth/sessao'), api('/clientes/listar'), api('/encomendas')
+    const [usuario, clientes, encomendas, materiais] = await Promise.all([
+        api('/auth/sessao'), api('/clientes/listar'), api('/encomendas'), api('/materiais')
     ]);
     const administrador = usuario.perfil === 'ADMINISTRADOR';
     // só esconde a aba; quem barra o funcionário é o 403 do backend
@@ -330,6 +363,7 @@ async function carregarPainel() {
     // a lista de funcionários não pode impedir o admin de entrar no painel
     if (administrador) carregarFuncionarios().catch((erro) => comunicar(erro.message, true));
     mostrarClientes(clientes);
+    mostrarMateriaisDaEncomenda(materiais);
     mostrarEncomendas(encomendas);
     elemento('login').reset();
     elemento('acesso').hidden = true;
@@ -509,7 +543,8 @@ aoEnviar('criar-encomenda', async (dados) => {
     const itens = [...elemento('itens-formulario').children].map((item) => ({
         tipoProduto: item.querySelector('[name="tipoProduto"]').value,
         quantidade: Number(item.querySelector('[name="quantidade"]').value),
-        personalizacao: item.querySelector('[name="personalizacao"]').value
+        personalizacao: item.querySelector('[name="personalizacao"]').value,
+        materialId: Number(item.querySelector('[name="materialId"]').value)
     }));
     const encomenda = await api('/encomendas', 'POST', {
         clienteId: Number(dados.clienteId), canalOrigem: dados.canalOrigem,

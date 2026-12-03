@@ -26,11 +26,15 @@ public class MaterialService {
         return materiais.findAllByOrderByNomeAscIdAsc();
     }
 
+    @Transactional(readOnly = true)
+    public Material buscarPorId(Long id) {
+        return materiais.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Material não encontrado."));
+    }
+
     @Transactional
     public Material renomear(Long id, String nome) {
-        Material material = materiais.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Material não encontrado."));
-
+        Material material = buscarPorId(id);
         material.renomear(nome);
         return material;
     }

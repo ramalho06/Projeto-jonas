@@ -66,6 +66,9 @@
                     <button id="adicionar-item" class="secundario" type="button">Adicionar outro item</button>
                 </fieldset>
                 <p id="encomenda-sem-cliente" hidden>Cadastre um cliente na aba Clientes para criar uma encomenda.</p>
+                <p id="encomenda-sem-material" hidden>
+                    Cadastre um material no estoque para criar uma encomenda.
+                </p>
                 <button id="salvar-encomenda" type="submit">Cadastrar encomenda</button>
             </form>
         </section>
@@ -250,6 +253,10 @@
     <div class="item-formulario">
         <label>Produto <input name="tipoProduto" required maxlength="255"></label>
         <label>Quantidade <input name="quantidade" type="number" min="1" max="2147483647" step="1" value="1" required></label>
+        <label class="linha-inteira">
+            Material de estoque
+            <select name="materialId" required></select>
+        </label>
         <label class="linha-inteira">Personalização <textarea name="personalizacao" rows="2" required></textarea></label>
         <button class="secundario remover-item" type="button">Remover item</button>
     </div>
