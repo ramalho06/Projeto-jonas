@@ -96,7 +96,6 @@ public class EncomendaService {
         encomenda.aprovar(requisicao.precoBruto(), requisicao.desconto(),
                 obrigatorio(requisicao.prazoPrometido(), "o prazo prometido"),
                 obrigatorio(requisicao.inicioPlanejadoEm(), "o início planejado"),
-                obrigatorio(requisicao.limiteAlteracao(), "o limite para alterações"),
                 usuarios.buscarAtivo(autorId), Instant.now());
         return EncomendaMapper.paraResponse(encomenda);
     }

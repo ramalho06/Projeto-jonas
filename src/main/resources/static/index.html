@@ -274,7 +274,6 @@
                                 <label>Desconto (R$) <input name="desconto" type="number" min="0" value="0" step="0.01" required></label>
                                 <label>Prazo prometido <input name="prazoPrometido" type="date" required></label>
                                 <label>Início planejado <input name="inicioPlanejadoEm" type="date" required></label>
-                                <label>Limite de alteração <input name="limiteAlteracao" type="date" required></label>
                             </div>
                             <button type="submit">Aprovar encomenda</button>
                         </form>
@@ -325,6 +324,37 @@
                             </label>
                             <button type="submit">Registrar entrega</button>
                         </form>
+                        <section id="alteracoes" class="acao" aria-labelledby="titulo-alteracoes" hidden>
+                            <h3 id="titulo-alteracoes">Alterações</h3>
+                            <p id="alteracoes-prazo"></p>
+                            <div id="lista-alteracoes" class="lista"></div>
+                            <form id="solicitar-alteracao" hidden>
+                                <h4>Registrar pedido de alteração</h4>
+                                <p>Preencha só o que muda. Novo preço ou novo prazo dependem da concordância do cliente.</p>
+                                <div class="duas-colunas">
+                                    <label>Canal do pedido
+                                        <select name="canal" required>
+                                        <option value="WHATSAPP">WhatsApp</option>
+                                        <option value="INSTAGRAM">Instagram</option>
+                                        <option value="PRESENCIAL">Presencial</option>
+                                        <option value="TELEFONE">Telefone</option>
+                                        <option value="PORTAL">Portal</option>
+                                        </select>
+                                    </label>
+                                    <label>Novo preço total (R$) <input name="precoProposto" type="number" min="0" step="0.01"></label>
+                                    <label>Novo prazo prometido <input name="prazoProposto" type="date"></label>
+                                    <label>Item alterado
+                                        <select name="itemId"></select>
+                                    </label>
+                                    <label>Nova quantidade <input name="quantidadeProposta" type="number" min="1" step="1"></label>
+                                    <label class="linha-inteira">Nova personalização
+                                        <textarea name="personalizacaoProposta" rows="2"></textarea>
+                                    </label>
+                                </div>
+                                <button type="submit">Registrar pedido</button>
+                            </form>
+                        </section>
+
                         <form id="cancelamento" class="acao" hidden>
                             <h3>Cancelamento</h3>
                             <label>Motivo do cancelamento

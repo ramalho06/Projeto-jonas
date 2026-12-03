@@ -109,6 +109,8 @@ O [documento de auditoria de encomendas](docs/auditoria-encomendas.md) descreve 
 O [documento de materiais e estoque](docs/mudancas-materiais.md) explica o cadastro, as movimentações, a baixa na produção e o tratamento das pendências.
 O [documento do painel da aba Início](docs/painel-inicio.md) descreve os indicadores do período, os valores visíveis só ao administrador e o novo modal de cadastro de encomenda.
 
+O [documento de alteração de encomenda](docs/alteracao-encomenda.md) descreve o prazo para pedir alterações, as etapas do pedido, as rotas e a seção **Alterações** da ficha.
+
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
 O navegador mantém o login em um cookie por até uma hora, inclusive ao
@@ -132,7 +134,7 @@ ou futuras, conforme o calendário de Fortaleza.
 
 1. Em **Clientes**, informe nome e contato e cadastre um cliente.
 2. Em **Início**, selecione o cliente, informe o canal, a data solicitada e pelo menos um item. Ao salvar, a ficha abre na aba **Encomendas**, onde você pode consultar o histórico e filtrar por status.
-3. Na ficha, aprove a encomenda preenchendo preço e datas. O limite de alteração vale até o fim do dia informado, no horário de Fortaleza, enquanto a encomenda estiver aprovada. A data limite pode coincidir com a data do início planejado.
+3. Na ficha, aprove a encomenda preenchendo preço e datas. Enquanto ela estiver aprovada, a seção **Alterações** da ficha aceita pedidos de alteração até a véspera do início planejado, no horário de Fortaleza. Cada pedido é analisado (autorizado ou rejeitado com justificativa), recebe a concordância do cliente quando muda preço ou prazo e depois é aplicado.
 4. Confirme a leitura da ficha e a conferência dos materiais. Inicie a produção e marque a encomenda como pronta.
 5. Registre um ou mais recebimentos até quitar o saldo. Registre a entrega ou a retirada.
 
@@ -176,7 +178,13 @@ da encomenda no lugar de `{codigo}`.
 | POST | `/encomendas` | Cadastrar uma encomenda com itens |
 | GET | `/encomendas` | Listar encomendas |
 | GET | `/encomendas/{codigo}` | Consultar a ficha |
-| PATCH | `/encomendas/{codigo}/aprovacao` | Aprovar preço e planejamento. Envie `prazoPrometido`, `inicioPlanejadoEm` e `limiteAlteracao` no formato `AAAA-MM-DD`. |
+| PATCH | `/encomendas/{codigo}/aprovacao` | Aprovar preço e planejamento. Envie `prazoPrometido` e `inicioPlanejadoEm` no formato `AAAA-MM-DD`. |
+| GET | `/encomendas/{codigo}/alteracoes` | Listar os pedidos de alteração da encomenda, do mais recente ao mais antigo |
+| POST | `/encomendas/{codigo}/alteracoes` | Registrar um pedido de alteração. Recebe `canal` e o que muda: `precoProposto` (novo preço total), `prazoProposto`, ou `itemId` com `quantidadeProposta` e/ou `personalizacaoProposta`. Só com a encomenda aprovada e até a véspera do início planejado. |
+| PATCH | `/encomendas/{codigo}/alteracoes/{id}/autorizacao` | Autorizar o pedido. Recebe `justificativa`. Se mudar preço ou prazo, ele passa a aguardar a concordância do cliente. |
+| PATCH | `/encomendas/{codigo}/alteracoes/{id}/rejeicao` | Rejeitar o pedido. Recebe `justificativa`. |
+| PATCH | `/encomendas/{codigo}/alteracoes/{id}/concordancia` | Registrar que o cliente concordou com o novo preço ou prazo |
+| PATCH | `/encomendas/{codigo}/alteracoes/{id}/aplicacao` | Aplicar o pedido autorizado na encomenda. O novo preço não pode ficar abaixo do total já pago. |
 | PATCH | `/encomendas/{codigo}/preparo` | Confirmar a revisão em `alteracoesConsultadas` e a conferência de materiais |
 | PATCH | `/encomendas/{codigo}/producao` | Iniciar a produção |
 | PATCH | `/encomendas/{codigo}/pronta` | Marcar como pronta |

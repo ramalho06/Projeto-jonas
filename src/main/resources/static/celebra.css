@@ -124,6 +124,13 @@ dt { color: var(--suave); font-size: .85rem; }
 dd { margin: .12rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
 ul { padding-inline-start: 1.2rem; overflow-wrap: anywhere; }
 .acao { border-top: 1px solid var(--linha); margin-top: 1rem; padding-top: 1rem; }
+.alteracao { display: grid; gap: .45rem; padding: .8rem; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); overflow-wrap: anywhere; }
+.alteracao ul { margin: 0; }
+.alteracao small { color: var(--suave); }
+.alteracao-acoes { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; }
+.alteracao-acoes textarea { flex: 1 1 100%; }
+#solicitar-alteracao { margin-top: 1rem; }
+#solicitar-alteracao h4 { margin: 0 0 .4rem; }
 .acao p { margin-bottom: 0; }
 .confirmacao { display: flex; gap: .55rem; align-items: start; }
 .mensagem { padding: .65rem .85rem; border: 1px solid var(--linha); border-radius: 8px; margin: .8rem 0; background: #e9f5ee; color: var(--ok); overflow-wrap: anywhere; }

@@ -14,10 +14,16 @@ const mudancasDoPeriodo = {
     APROVADA: 'Aprovadas', EM_PRODUCAO: 'Em produção', PRONTA: 'Prontas', ENTREGUE: 'Entregues',
     CANCELADA: 'Canceladas', REPROVADA: 'Reprovadas'
 };
+const statusAlteracao = {
+    PENDENTE: 'Aguardando análise', AGUARDANDO_CONCORDANCIA: 'Aguardando concordância do cliente',
+    AUTORIZADA: 'Autorizada, pronta para aplicar', APLICADA: 'Aplicada', REJEITADA: 'Rejeitada',
+    EXPIRADA: 'Expirada', CANCELADA: 'Cancelada'
+};
 const formas = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRA: 'Outra' };
 
 let fichaAtual;
 let pagamentosDaFicha;
+let alteracoesDaFicha = [];
 let chavePagamento;
 let requisicaoFicha = 0;
 let encomendasCadastradas = [];
@@ -147,7 +153,7 @@ function voltarAoLogin() {
     elemento('periodo-indicadores').textContent = '';
     periodoEscolhido = false;
     elemento('lista-funcionarios').replaceChildren();
-    for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'filtro-indicadores', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
+    for (const id of ['login', 'criar-cliente', 'filtro-funcionarios', 'filtro-indicadores', 'solicitar-alteracao', 'aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) {
         elemento(id).reset();
     }
     materiaisCadastrados = [];
@@ -254,6 +260,7 @@ function destacarFicha() {
 function fecharFicha() {
     fichaAtual = undefined;
     pagamentosDaFicha = undefined;
+    alteracoesDaFicha = [];
     chavePagamento = undefined;
     requisicaoFicha++;
     elemento('ficha-vazia').hidden = false;
@@ -311,19 +318,25 @@ function mostrarDados(id, pares) {
 async function abrirFicha(codigo, focarFicha = false) {
     const ordem = ++requisicaoFicha;
     const caminho = '/encomendas/' + encodeURIComponent(codigo);
-    const [encomenda, pagamentos] = await Promise.all([api(caminho), api(caminho + '/pagamentos')]);
+    const [encomenda, pagamentos, alteracoes] = await Promise.all([
+        api(caminho), api(caminho + '/pagamentos'), api(caminho + '/alteracoes')
+    ]);
     if (ordem !== requisicaoFicha) return;
-    apresentarFicha(encomenda, pagamentos, focarFicha);
+    apresentarFicha(encomenda, pagamentos, focarFicha, alteracoes);
 }
 
-function apresentarFicha(encomenda, pagamentos, focarFicha) {
+function apresentarFicha(encomenda, pagamentos, focarFicha, alteracoes = alteracoesDaFicha) {
     if (fichaAtual?.codigo !== encomenda.codigo) {
-        for (const id of ['aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento']) elemento(id).reset();
+        for (const id of ['aprovar', 'preparo', 'registrar-pagamento', 'entrega', 'cancelamento', 'solicitar-alteracao']) {
+            elemento(id).reset();
+        }
         chavePagamento = undefined;
     }
     fichaAtual = encomenda;
     pagamentosDaFicha = pagamentos;
+    alteracoesDaFicha = alteracoes;
     mostrarFicha(encomenda, pagamentos);
+    mostrarAlteracoes(encomenda, alteracoes);
     destacarFicha();
     if (focarFicha) elemento('titulo-ficha').focus();
 }
@@ -375,6 +388,112 @@ function mostrarFicha(encomenda, pagamentos) {
             criarElemento('li', moeda.format(pagamento.valor) + ' · ' + formas[pagamento.forma]
                 + (pagamento.estornadoEm ? ' · Estornado' : ''))));
     }
+}
+
+function descreverAlteracao(alteracao) {
+    const partes = [];
+    if (alteracao.precoProposto != null) partes.push('Novo preço total: ' + moeda.format(alteracao.precoProposto));
+    if (alteracao.prazoProposto) partes.push('Novo prazo prometido: ' + formatarData(alteracao.prazoProposto));
+    if (alteracao.quantidadeProposta != null) partes.push(alteracao.item + ': quantidade ' + alteracao.quantidadeProposta);
+    if (alteracao.personalizacaoProposta) partes.push(alteracao.item + ': personalização "' + alteracao.personalizacaoProposta + '"');
+    return partes;
+}
+
+function botaoDeAlteracao(rotulo, classe, acao) {
+    const botao = criarElemento('button', rotulo, classe);
+    botao.type = 'button';
+    botao.addEventListener('click', () => acao(botao));
+    return botao;
+}
+
+// Cada etapa pede confirmação antes de mudar a solicitação, como as demais mudanças do painel.
+async function executarAlteracao(botao, aviso, rotulo, perigo, sufixo, corpo, mensagem) {
+    if (!await confirmar(aviso, rotulo, perigo)) return;
+    botao.disabled = true;
+    comunicar('');
+    try {
+        await atualizarEncomenda('alteracoes/' + sufixo, 'PATCH', corpo, mensagem);
+    } catch (erro) {
+        comunicar(erro.message, true);
+    } finally {
+        botao.disabled = false;
+    }
+}
+
+function acoesDaAlteracao(alteracao) {
+    const acoes = criarElemento('div', '', 'alteracao-acoes');
+    const id = alteracao.id;
+    if (alteracao.status === 'PENDENTE') {
+        const campo = document.createElement('textarea');
+        campo.rows = 2;
+        campo.required = true;
+        campo.setAttribute('aria-label', 'Justificativa da análise');
+        campo.placeholder = 'Justificativa da análise';
+        const justificar = (botao, aviso, rotulo, perigo, sufixo, mensagem) => {
+            if (!campo.reportValidity()) return;
+            executarAlteracao(botao, aviso, rotulo, perigo, sufixo, { justificativa: campo.value }, mensagem);
+        };
+        acoes.append(campo,
+            botaoDeAlteracao('Autorizar', '', (botao) => justificar(botao,
+                'Autorizar este pedido? Se ele mudar preço ou prazo, ainda vai precisar da concordância do cliente.',
+                'Autorizar', false, id + '/autorizacao', 'Pedido de alteração autorizado.')),
+            botaoDeAlteracao('Rejeitar', 'perigo-forte', (botao) => justificar(botao,
+                'Rejeitar este pedido? A encomenda continua como está.', 'Rejeitar', true, id + '/rejeicao',
+                'Pedido de alteração rejeitado.')));
+    } else if (alteracao.status === 'AGUARDANDO_CONCORDANCIA') {
+        acoes.append(botaoDeAlteracao('Registrar concordância do cliente', '', (botao) => executarAlteracao(botao,
+            'Confirmar que o cliente concordou com o novo preço ou prazo?', 'Cliente concordou', false,
+            id + '/concordancia', undefined, 'Concordância do cliente registrada.')));
+    } else if (alteracao.status === 'AUTORIZADA') {
+        acoes.append(botaoDeAlteracao('Aplicar alteração', '', (botao) => executarAlteracao(botao,
+            'Aplicar a alteração na encomenda? A ficha passa a valer com os novos dados, e a confirmação de leitura '
+            + 'e a conferência de materiais precisam ser feitas de novo antes da produção.',
+            'Aplicar alteração', false, id + '/aplicacao', undefined, 'Alteração aplicada na encomenda.')));
+    }
+    return acoes;
+}
+
+// Pedidos de alteração só valem com a encomenda aprovada e até a véspera do início planejado.
+function mostrarAlteracoes(encomenda, alteracoes) {
+    const aprovada = encomenda.status === 'APROVADA';
+    const hoje = calendarioOperacao.format(new Date());
+    const dentroDoPrazo = aprovada && hoje < encomenda.inicioPlanejadoEm;
+    elemento('alteracoes').hidden = !aprovada && !alteracoes.length;
+    elemento('solicitar-alteracao').hidden = !dentroDoPrazo;
+    if (aprovada) {
+        const vespera = new Date(encomenda.inicioPlanejadoEm + 'T12:00:00');
+        vespera.setDate(vespera.getDate() - 1);
+        elemento('alteracoes-prazo').textContent = (dentroDoPrazo
+            ? 'Pedidos de alteração podem ser registrados até ' : 'O prazo para pedir alterações terminou em ')
+            + dataLocal.format(vespera) + ', véspera do início planejado.';
+    } else {
+        elemento('alteracoes-prazo').textContent = 'Alterações só podem ser pedidas com a encomenda aprovada.';
+    }
+
+    const itens = elemento('solicitar-alteracao').elements.itemId;
+    const selecionado = itens.value;
+    itens.replaceChildren(new Option('Nenhum item', ''), ...encomenda.itens.map((item, indice) =>
+        new Option('Item ' + (indice + 1) + ' — ' + item.tipoProduto + ' (' + item.quantidade + ')', item.id)));
+    itens.value = [...itens.options].some((opcao) => opcao.value === selecionado) ? selecionado : '';
+
+    elemento('lista-alteracoes').replaceChildren(...alteracoes.map((alteracao) => {
+        const cartaoAlteracao = criarElemento('div', '', 'alteracao');
+        const cabecalho = criarElemento('div', '', 'ficha-cabecalho');
+        cabecalho.append(criarElemento('strong', 'Pedido de ' + dataLocal.format(new Date(alteracao.solicitadaEm))
+            + ' · ' + canais[alteracao.canal] + ' · registrado por ' + alteracao.registradaPor),
+            criarElemento('span', statusAlteracao[alteracao.status], 'estado'));
+        const mudancas = criarElemento('ul');
+        mudancas.append(...descreverAlteracao(alteracao).map((parte) => criarElemento('li', parte)));
+        cartaoAlteracao.append(cabecalho, mudancas);
+        if (alteracao.analisadaPor) {
+            cartaoAlteracao.append(criarElemento('small', 'Analisado por ' + alteracao.analisadaPor + ': '
+                + alteracao.justificativa));
+        }
+        // fora do prazo o backend recusa toda etapa (analisar, concordar, aplicar), então nenhuma ação aparece
+        if (dentroDoPrazo) cartaoAlteracao.append(acoesDaAlteracao(alteracao));
+        return cartaoAlteracao;
+    }));
+    if (!alteracoes.length) elemento('lista-alteracoes').append(criarElemento('p', 'Nenhum pedido de alteração.'));
 }
 
 async function atualizarEncomenda(sufixo, metodo, corpo, mensagem) {
@@ -649,7 +768,7 @@ aoEnviar('criar-encomenda', async (dados) => {
     elemento('filtro-status').value = '';
     mostrarEncomendas([encomenda, ...encomendasCadastradas]);
     ativarPagina('encomendas');
-    apresentarFicha(encomenda, { totalPago: 0, saldoEmAberto: null, pagamentos: [] }, true);
+    apresentarFicha(encomenda, { totalPago: 0, saldoEmAberto: null, pagamentos: [] }, true, []);
     comunicar('Encomenda cadastrada.');
 });
 
@@ -670,9 +789,17 @@ elemento('modal-encomenda').addEventListener('close', () => {
 
 aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
     precoBruto: Number(dados.precoBruto), desconto: Number(dados.desconto),
-    prazoPrometido: dados.prazoPrometido, inicioPlanejadoEm: dados.inicioPlanejadoEm,
-    limiteAlteracao: dados.limiteAlteracao
+    prazoPrometido: dados.prazoPrometido, inicioPlanejadoEm: dados.inicioPlanejadoEm
 }, 'Encomenda aprovada.'));
+aoEnviar('solicitar-alteracao', async (dados, formulario) => {
+    const numeroOuNulo = (valor) => (valor === '' ? null : Number(valor));
+    await atualizarEncomenda('alteracoes', 'POST', {
+        canal: dados.canal, precoProposto: numeroOuNulo(dados.precoProposto), prazoProposto: dados.prazoProposto || null,
+        itemId: numeroOuNulo(dados.itemId), quantidadeProposta: numeroOuNulo(dados.quantidadeProposta),
+        personalizacaoProposta: dados.personalizacaoProposta.trim() || null
+    }, 'Pedido de alteração registrado.');
+    formulario.reset();
+});
 aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {
     alteracoesConsultadas: fichaAtual.numeroAlteracoes
 }, 'Preparo confirmado.'));
