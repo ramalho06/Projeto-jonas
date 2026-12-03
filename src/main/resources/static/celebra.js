@@ -11,6 +11,7 @@ const statusEncomenda = {
 const formas = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRA: 'Outra' };
 
 let fichaAtual;
+let pagamentosDaFicha;
 let chavePagamento;
 let requisicaoFicha = 0;
 let encomendasCadastradas = [];
@@ -240,6 +241,7 @@ function destacarFicha() {
 
 function fecharFicha() {
     fichaAtual = undefined;
+    pagamentosDaFicha = undefined;
     chavePagamento = undefined;
     requisicaoFicha++;
     elemento('ficha-vazia').hidden = false;
@@ -307,6 +309,7 @@ function apresentarFicha(encomenda, pagamentos, focarFicha) {
         chavePagamento = undefined;
     }
     fichaAtual = encomenda;
+    pagamentosDaFicha = pagamentos;
     mostrarFicha(encomenda, pagamentos);
     destacarFicha();
     if (focarFicha) elemento('titulo-ficha').focus();
@@ -587,22 +590,36 @@ aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {
 }, 'Preparo confirmado.'));
 aoEnviar('producao', async () => {
     const codigo = fichaAtual.codigo;
+    const caminho = '/encomendas/' + encodeURIComponent(codigo) + '/producao';
+    let encomenda;
+    let mensagem = 'Produção iniciada.';
 
     try {
-        await atualizarEncomenda('producao', 'PATCH', undefined, 'Produção iniciada.');
+        encomenda = await api(caminho, 'PATCH');
     } catch (erro) {
         if (erro.codigo !== 'ESTOQUE_INSUFICIENTE') throw erro;
         if (fichaAtual?.codigo !== codigo) return;
 
-        const confirmou = window.confirm(
-            'Faltam materiais para esta encomenda. Deseja iniciar mesmo assim? '
-            + 'O estoque vai baixar o que estiver disponível e registrar o restante como pendente.'
+        const confirmou = await confirmar(
+            'Faltam materiais para esta encomenda. O estoque vai baixar o que estiver '
+            + 'disponível e registrar o restante como pendente.',
+            'Iniciar mesmo assim'
         );
-        if (!confirmou) return;
+        if (!confirmou || fichaAtual?.codigo !== codigo) return;
 
-        await atualizarEncomenda('producao?confirmarFalta=true', 'PATCH', undefined,
-            'Produção iniciada. Consulte as pendências de material no estoque.');
+        encomenda = await api(caminho + '?confirmarFalta=true', 'PATCH');
+        mensagem = 'Produção iniciada. Consulte as pendências de material no estoque.';
     }
+
+    mostrarEncomendas(encomendasCadastradas.map((registro) =>
+        registro.codigo === codigo ? { ...registro, status: encomenda.status } : registro
+    ));
+
+    if (fichaAtual?.codigo === codigo) {
+        requisicaoFicha++;
+        apresentarFicha(encomenda, pagamentosDaFicha);
+    }
+    comunicar(mensagem);
 });
 aoEnviar('pronta', async () => atualizarEncomenda('pronta', 'PATCH', undefined, 'Encomenda pronta.'));
 aoEnviar('entrega', async (dados) => atualizarEncomenda('entrega', 'PATCH', dados, 'Entrega registrada.'));
