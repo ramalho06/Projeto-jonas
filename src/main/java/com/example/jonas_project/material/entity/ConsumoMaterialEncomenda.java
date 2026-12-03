@@ -1,5 +1,6 @@
 package com.example.jonas_project.material.entity;
 
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -49,12 +50,38 @@ public class ConsumoMaterialEncomenda {
         this.quantidadeBaixada = quantidadeBaixada;
     }
 
+    public Long getId() {
+        return id;
+    }
+
+    public Encomenda getEncomenda() {
+        return encomenda;
+    }
+
     public Material getMaterial() {
         return material;
     }
 
     public BigDecimal getQuantidadeBaixada() {
         return quantidadeBaixada;
+    }
+
+    public BigDecimal quantidadePendente() {
+        return quantidadeNecessaria.subtract(quantidadeBaixada);
+    }
+
+    public boolean estaPendente() {
+        return encerradoEm == null && quantidadePendente().signum() > 0;
+    }
+
+    public void registrarBaixa(BigDecimal quantidade) {
+        if (!estaPendente()) {
+            throw new RegraNegocioException("Esta pendência já foi encerrada.");
+        }
+        if (quantidade.signum() <= 0 || quantidade.compareTo(quantidadePendente()) > 0) {
+            throw new RegraNegocioException("A quantidade da baixa deve caber na pendência.");
+        }
+        quantidadeBaixada = quantidadeBaixada.add(quantidade);
     }
 
     public void encerrar(Instant quando) {

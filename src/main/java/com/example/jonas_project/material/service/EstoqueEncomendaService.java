@@ -1,6 +1,7 @@
 package com.example.jonas_project.material.service;
 
 import com.example.jonas_project.common.exception.RecursoNaoEncontradoException;
+import com.example.jonas_project.common.exception.RegraNegocioException;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import com.example.jonas_project.encomenda.entity.ItemEncomenda;
 import com.example.jonas_project.material.entity.ConsumoMaterialEncomenda;
@@ -59,8 +60,7 @@ public class EstoqueEncomendaService {
             }
 
             if (baixada.signum() > 0) {
-                ReservaMaterial reserva = reservas.save(material.reservar(encomenda, baixada, autor, quando));
-                movimentos.save(material.consumir(reserva, baixada, autor, quando));
+                registrarConsumo(encomenda, material, baixada, autor, quando);
             }
             consumos.save(new ConsumoMaterialEncomenda(encomenda, material, necessaria, baixada));
         }
@@ -77,6 +77,27 @@ public class EstoqueEncomendaService {
             }
             consumo.encerrar(quando);
         }
+    }
+
+    public void baixarPendencia(ConsumoMaterialEncomenda consumo, Usuario autor, Instant quando) {
+        if (!consumo.estaPendente()) {
+            throw new RegraNegocioException("Esta pendência já foi encerrada.");
+        }
+
+        Material material = buscarMaterialTravado(consumo.getMaterial().getId());
+        BigDecimal baixada = consumo.quantidadePendente().min(material.saldoDisponivel());
+        if (baixada.signum() == 0) {
+            throw new RegraNegocioException("Não há saldo disponível para esta pendência.");
+        }
+
+        registrarConsumo(consumo.getEncomenda(), material, baixada, autor, quando);
+        consumo.registrarBaixa(baixada);
+    }
+
+    private void registrarConsumo(Encomenda encomenda, Material material, BigDecimal quantidade,
+                                  Usuario autor, Instant quando) {
+        ReservaMaterial reserva = reservas.save(material.reservar(encomenda, quantidade, autor, quando));
+        movimentos.save(material.consumir(reserva, quantidade, autor, quando));
     }
 
     private Material buscarMaterialTravado(Long id) {
