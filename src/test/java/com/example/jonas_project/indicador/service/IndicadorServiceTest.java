@@ -133,6 +133,6 @@ class IndicadorServiceTest {
 
     private void aprovar(Encomenda encomenda, String preco, Instant quando) {
         encomenda.aprovar(new BigDecimal(preco), BigDecimal.ZERO, LocalDate.of(2031, 3, 25),
-                LocalDate.of(2031, 3, 20), LocalDate.of(2031, 3, 15), autor, quando);
+                LocalDate.of(2031, 3, 20), autor, quando);
     }
 }

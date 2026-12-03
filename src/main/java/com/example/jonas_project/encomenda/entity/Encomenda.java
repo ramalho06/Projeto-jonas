@@ -167,15 +167,14 @@ public class Encomenda {
     }
 
     public void aprovar(BigDecimal precoBruto, BigDecimal desconto, LocalDate prazoPrometido,
-                        LocalDate inicioPlanejadoEm, LocalDate limiteAlteracao, Usuario autor, Instant quando) {
+                        LocalDate inicioPlanejadoEm, Usuario autor, Instant quando) {
         exigirStatus(StatusEncomenda.PENDENTE);
         Objects.requireNonNull(autor, "Informe quem aprovou a encomenda.");
         Objects.requireNonNull(quando);
         if (quando.isBefore(cadastradaEm)) {
             throw new DadosInvalidosException("A aprovação não pode anteceder o cadastro.");
         }
-        planejamento = new Planejamento(precoBruto, desconto, prazoPrometido, inicioPlanejadoEm, limiteAlteracao,
-                dia(quando));
+        planejamento = new Planejamento(precoBruto, desconto, prazoPrometido, inicioPlanejadoEm, dia(quando));
         aprovadaPor = autor;
         aprovadaEm = quando;
         status = StatusEncomenda.APROVADA;
@@ -197,7 +196,7 @@ public class Encomenda {
                                                   String personalizacaoProposta) {
         exigirStatus(StatusEncomenda.APROVADA);
         Objects.requireNonNull(quando);
-        if (quando.isBefore(aprovadaEm) || passouDoLimiteDeAlteracao(quando)) {
+        if (quando.isBefore(aprovadaEm) || passouDoPrazoDeAlteracao(quando)) {
             throw new RegraNegocioException("A solicitação está fora do prazo de alteração.");
         }
         if (prazoProposto != null) {
@@ -372,8 +371,8 @@ public class Encomenda {
         return List.copyOf(historico);
     }
 
-    boolean passouDoLimiteDeAlteracao(Instant quando) {
-        return planejamento.passouDoLimite(dia(quando));
+    boolean passouDoPrazoDeAlteracao(Instant quando) {
+        return planejamento.encerrouAlteracoes(dia(quando));
     }
 
     private void exigirStatus(StatusEncomenda esperado) {
@@ -405,9 +404,6 @@ public class Encomenda {
         return planejamento == null ? null : planejamento.getInicioPlanejadoEm();
     }
 
-    public LocalDate getLimiteAlteracao() {
-        return planejamento == null ? null : planejamento.getLimiteAlteracao();
-    }
 
     public List<ItemEncomenda> getItens() {
         return List.copyOf(itens);

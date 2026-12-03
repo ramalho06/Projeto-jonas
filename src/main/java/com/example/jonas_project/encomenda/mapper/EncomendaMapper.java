@@ -23,7 +23,7 @@ public final class EncomendaMapper {
                 encomenda.getCliente().getNome(), encomenda.getCanalOrigem(), encomenda.getStatus(),
                 encomenda.getDataSolicitada(), encomenda.getCadastradaEm(), encomenda.getPrecoBruto(),
                 encomenda.getDesconto(), encomenda.precoTotal(),
-                encomenda.getPrazoPrometido(), encomenda.getInicioPlanejadoEm(), encomenda.getLimiteAlteracao(),
+                encomenda.getPrazoPrometido(), encomenda.getInicioPlanejadoEm(),
                 encomenda.getNumeroAlteracoes(), encomenda.getCienciaEm(), encomenda.getMateriaisConferidosEm(),
                 encomenda.getEntregueEm(), encomenda.getModalidadeEntrega(),
                 encomenda.getMotivoCancelamento(),

@@ -670,8 +670,7 @@ elemento('modal-encomenda').addEventListener('close', () => {
 
 aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
     precoBruto: Number(dados.precoBruto), desconto: Number(dados.desconto),
-    prazoPrometido: dados.prazoPrometido, inicioPlanejadoEm: dados.inicioPlanejadoEm,
-    limiteAlteracao: dados.limiteAlteracao
+    prazoPrometido: dados.prazoPrometido, inicioPlanejadoEm: dados.inicioPlanejadoEm
 }, 'Encomenda aprovada.'));
 aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {
     alteracoesConsultadas: fichaAtual.numeroAlteracoes

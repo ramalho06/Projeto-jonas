@@ -12,8 +12,7 @@ import java.util.List;
 public record EncomendaResponse(String codigo, Long clienteId, String cliente, CanalOrigem canalOrigem,
                                 StatusEncomenda status, LocalDate dataSolicitada, Instant cadastradaEm,
                                 BigDecimal precoBruto, BigDecimal desconto, BigDecimal precoTotal,
-                                LocalDate prazoPrometido, LocalDate inicioPlanejadoEm,
-                                LocalDate limiteAlteracao, int numeroAlteracoes, Instant cienciaEm,
+                                LocalDate prazoPrometido, LocalDate inicioPlanejadoEm, int numeroAlteracoes, Instant cienciaEm,
                                 Instant materiaisConferidosEm, Instant entregueEm, ModalidadeEntrega modalidadeEntrega,
                                 String motivoCancelamento,
                                 List<Item> itens) {

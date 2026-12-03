@@ -53,11 +53,11 @@ class EncomendaRepositoryTest {
                 new ItemEncomenda("Caixa", 1, "Nome em dourado", List.of())));
         banco.clear();
 
-        // com as cinco colunas nulas o @Embedded volta nulo, e os getters não podem quebrar
+        // com as colunas do planejamento nulas o @Embedded volta nulo, e os getters não podem quebrar
         Encomenda pendente = encomendas.findByCodigo(codigo).orElseThrow();
         assertNull(pendente.getPrecoBruto());
         assertNull(pendente.precoTotal());
-        assertNull(pendente.getLimiteAlteracao());
+        assertNull(pendente.getInicioPlanejadoEm());
     }
 
     @Test
@@ -69,7 +69,7 @@ class EncomendaRepositoryTest {
         String codigo = "ENC-" + UUID.randomUUID();
         Encomenda encomenda = new Encomenda(codigo, cliente, autor, CanalOrigem.WHATSAPP, amanha, Instant.now(),
                 new ItemEncomenda("Caixa", 1, "Nome em dourado", List.of()));
-        encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, amanha.plusDays(2), amanha.plusDays(1), amanha,
+        encomenda.aprovar(new BigDecimal("100"), BigDecimal.ZERO, amanha.plusDays(2), amanha.plusDays(1),
                 autor, Instant.now());
         encomendas.saveAndFlush(encomenda);
         banco.clear();
