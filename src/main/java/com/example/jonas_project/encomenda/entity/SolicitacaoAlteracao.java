@@ -134,8 +134,8 @@ public class SolicitacaoAlteracao {
         registrarAnalise(analista, motivo, quando);
         StatusSolicitacaoAlteracao anterior = status;
         status = StatusSolicitacaoAlteracao.REJEITADA;
-        encomenda.registrarMudancaDeSolicitacao(TipoEventoEncomenda.ALTERACAO_REJEITADA,
-                analista, quando, anterior, this, justificativa);
+        encomenda.registrarNoHistorico(HistoricoEncomenda.mudancaDeSolicitacao(this,
+                TipoEventoEncomenda.ALTERACAO_REJEITADA, analista, quando, anterior, justificativa));
     }
 
     public void confirmarConcordancia(Instant quando) {
@@ -160,8 +160,8 @@ public class SolicitacaoAlteracao {
                 ? "O prazo para alterações terminou."
                 : "A solicitação foi baseada em uma especificação anterior.";
         status = StatusSolicitacaoAlteracao.EXPIRADA;
-        encomenda.registrarMudancaDeSolicitacao(TipoEventoEncomenda.ALTERACAO_EXPIRADA,
-                null, quando, anterior, this, motivo);
+        encomenda.registrarNoHistorico(HistoricoEncomenda.mudancaDeSolicitacao(this,
+                TipoEventoEncomenda.ALTERACAO_EXPIRADA, null, quando, anterior, motivo));
     }
 
     boolean bloqueiaProducaoEm(Instant quando) {

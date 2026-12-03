@@ -19,8 +19,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -64,20 +66,70 @@ class EncomendaTest {
     void exigeJustificativaAntesDeReprovar() {
         Encomenda encomenda = novaEncomenda();
 
-        assertThrows(DadosInvalidosException.class, () -> encomenda.reprovar(" "));
+        assertThrows(DadosInvalidosException.class, () -> encomenda.reprovar(RESPONSAVEL, " ", APROVACAO));
         assertEquals(StatusEncomenda.PENDENTE, encomenda.getStatus());
         assertNull(encomenda.getMotivoReprovacao());
+    }
+
+    @Test
+    void cadaTransicaoDeStatusGravaEventoComStatusAnteriorENovo() {
+        Encomenda encomenda = encomendaAprovada();
+        encomenda.confirmarCiencia(0, RESPONSAVEL, ALTERACAO);
+        encomenda.conferirMateriais(RESPONSAVEL, ALTERACAO);
+        encomenda.iniciarProducao(RESPONSAVEL, ALTERACAO);
+        encomenda.marcarPronta(RESPONSAVEL, ALTERACAO);
+        encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("100"));
+
+        List<HistoricoEncomenda> eventos = encomenda.getHistorico();
+        assertEquals(List.of(TipoEventoEncomenda.CADASTRADA, TipoEventoEncomenda.STATUS_ALTERADO,
+                TipoEventoEncomenda.STATUS_ALTERADO, TipoEventoEncomenda.STATUS_ALTERADO, TipoEventoEncomenda.ENTREGUE),
+                eventos.stream().map(HistoricoEncomenda::getOperacao).toList());
+        assertNull(eventos.getFirst().getDadosAnteriores());
+        assertEquals(List.of("PENDENTE", "APROVADA", "EM_PRODUCAO", "PRONTA", "ENTREGUE"),
+                eventos.stream().map(evento -> evento.getDadosNovos().get("status")).toList());
+        assertEquals(List.of("PENDENTE", "APROVADA", "EM_PRODUCAO", "PRONTA"),
+                eventos.stream().skip(1).map(evento -> evento.getDadosAnteriores().get("status")).toList());
+        assertEquals(List.of(CADASTRO, APROVACAO, ALTERACAO, ALTERACAO, ALTERACAO),
+                eventos.stream().map(HistoricoEncomenda::getOcorridaEm).toList());
+        assertTrue(eventos.stream().allMatch(evento -> evento.getAutor() == RESPONSAVEL && evento.isVisivelAoCliente()));
+    }
+
+    @Test
+    void soCancelaEncomendaAprovadaESoEntregaEncomendaPronta() {
+        Encomenda pendente = novaEncomenda();
+        assertThrows(RegraNegocioException.class, () -> pendente.cancelar(RESPONSAVEL, "Desistência", APROVACAO));
+        assertEquals(StatusEncomenda.PENDENTE, pendente.getStatus());
+
+        Encomenda aprovada = encomendaAprovada();
+        assertThrows(RegraNegocioException.class, () ->
+                aprovada.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("100")));
+        assertNull(aprovada.getEntregueEm());
+    }
+
+    @Test
+    void reprovacaoGravaEventoSemExporOMotivoAoCliente() {
+        Encomenda encomenda = novaEncomenda();
+
+        encomenda.reprovar(RESPONSAVEL, "Prazo inviável", APROVACAO);
+
+        HistoricoEncomenda registro = encomenda.getHistorico().getLast();
+        assertEquals(TipoEventoEncomenda.STATUS_ALTERADO, registro.getOperacao());
+        assertEquals(Map.of("status", "PENDENTE"), registro.getDadosAnteriores());
+        assertEquals(Map.of("status", "REPROVADA"), registro.getDadosNovos());
+        assertTrue(registro.isVisivelAoCliente());
+        assertNull(registro.getJustificativa());
+        assertEquals("Prazo inviável", encomenda.getMotivoReprovacao());
     }
 
     @Test
     void impedeMudancasDiretasDepoisDaReprovacao() {
         Encomenda encomenda = novaEncomenda();
 
-        encomenda.reprovar("Prazo inviável");
+        encomenda.reprovar(RESPONSAVEL, "Prazo inviável", APROVACAO);
 
         assertEquals(StatusEncomenda.REPROVADA, encomenda.getStatus());
         assertEquals("Prazo inviável", encomenda.getMotivoReprovacao());
-        assertThrows(RegraNegocioException.class, () -> encomenda.reprovar("Outro motivo"));
+        assertThrows(RegraNegocioException.class, () -> encomenda.reprovar(RESPONSAVEL, "Outro motivo", APROVACAO));
         assertThrows(RegraNegocioException.class,
                 () -> encomenda.adicionarItem(item("Logotipo azul")));
         assertEquals(1, encomenda.getItens().size());
@@ -97,7 +149,7 @@ class EncomendaTest {
                 () -> encomenda.aplicarAlteracao(solicitacao, ALTERACAO, BigDecimal.ZERO));
         assertEquals(new BigDecimal("100.00"), encomenda.precoTotal());
         assertEquals("Nome da cliente em dourado", item.getPersonalizacao());
-        assertTrue(encomenda.getHistorico().isEmpty());
+        assertTrue(eventos(encomenda, TipoEventoEncomenda.ALTERACAO_APROVADA).isEmpty());
 
         solicitacao.confirmarConcordancia(ALTERACAO);
         encomenda.aplicarAlteracao(solicitacao, ALTERACAO, BigDecimal.ZERO);
@@ -108,31 +160,35 @@ class EncomendaTest {
         assertEquals(new BigDecimal("120.00"), encomenda.precoTotal());
         assertEquals(PRAZO, encomenda.getPrazoPrometido());
         assertEquals(StatusSolicitacaoAlteracao.APLICADA, solicitacao.getStatus());
-        HistoricoEncomenda registro = encomenda.getHistorico().getFirst();
-        assertEquals(TipoEventoEncomenda.ALTERACAO_APROVADA, registro.getOperacao());
+        HistoricoEncomenda registro = eventos(encomenda, TipoEventoEncomenda.ALTERACAO_APROVADA).getFirst();
         assertSame(RESPONSAVEL, registro.getAutor());
-        assertTrue(registro.getDadosAnteriores().contains("100.00"));
-        assertTrue(registro.getDadosAnteriores().contains("dourado"));
-        assertTrue(registro.getDadosAnteriores().contains("Aprovação: " + RESPONSAVEL.getNome() + " em " + APROVACAO));
-        assertTrue(registro.getDadosAnteriores().contains("Ciência: " + RESPONSAVEL.getNome() + " em " + APROVACAO));
-        assertTrue(registro.getDadosAnteriores().contains("Conferência de materiais: " + RESPONSAVEL.getNome() + " em " + APROVACAO));
-        assertTrue(registro.getDadosNovos().contains("120.00"));
-        assertTrue(registro.getDadosNovos().contains("azul"));
-        assertTrue(registro.getDadosNovos().contains("Ciência: Pendente"));
+        // só os campos que mudaram, mais o número do item alterado
+        assertEquals(List.of("precoTotal", "aprovadaEm", "cienciaEm", "materiaisConferidosEm", "item", "quantidade",
+                "personalizacao"), List.copyOf(registro.getDadosAnteriores().keySet()));
+        assertEquals("100.00", registro.getDadosAnteriores().get("precoTotal"));
+        assertEquals("120.00", registro.getDadosNovos().get("precoTotal"));
+        assertEquals(APROVACAO.toString(), registro.getDadosAnteriores().get("cienciaEm"));
+        assertNull(registro.getDadosNovos().get("cienciaEm"));
+        assertEquals(1, registro.getDadosNovos().get("item"));
+        assertEquals(10, registro.getDadosAnteriores().get("quantidade"));
+        assertEquals(12, registro.getDadosNovos().get("quantidade"));
+        assertEquals("Nome da cliente em dourado", registro.getDadosAnteriores().get("personalizacao"));
+        assertEquals("Nome em azul", registro.getDadosNovos().get("personalizacao"));
+        assertFalse(registro.isVisivelAoCliente());
 
         encomenda.conferirMateriais(RESPONSAVEL, ALTERACAO);
-        assertThrows(RegraNegocioException.class, () -> encomenda.iniciarProducao(ALTERACAO));
+        assertThrows(RegraNegocioException.class, () -> encomenda.iniciarProducao(RESPONSAVEL, ALTERACAO));
         assertThrows(RegraNegocioException.class, () -> encomenda.confirmarCiencia(0, RESPONSAVEL, ALTERACAO));
 
         encomenda.confirmarCiencia(1, RESPONSAVEL, ALTERACAO);
-        encomenda.iniciarProducao(ALTERACAO);
+        encomenda.iniciarProducao(RESPONSAVEL, ALTERACAO);
         assertEquals(StatusEncomenda.EM_PRODUCAO, encomenda.getStatus());
 
-        encomenda.marcarPronta();
+        encomenda.marcarPronta(RESPONSAVEL, ALTERACAO);
         assertThrows(RegraNegocioException.class, () ->
-                encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, BigDecimal.ONE));
+                encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("119.99")));
         assertNull(encomenda.getEntregueEm());
-        encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, BigDecimal.ZERO);
+        encomenda.registrarEntrega(RESPONSAVEL, ALTERACAO, ModalidadeEntrega.RETIRADA, new BigDecimal("120.00"));
         assertEquals(StatusEncomenda.ENTREGUE, encomenda.getStatus());
         assertEquals(ALTERACAO, encomenda.getEntregueEm());
         assertEquals(ModalidadeEntrega.RETIRADA, encomenda.getModalidadeEntrega());
@@ -241,8 +297,9 @@ class EncomendaTest {
         assertEquals(StatusSolicitacaoAlteracao.REJEITADA, solicitacao.getStatus());
         assertEquals("Prazo indisponível", solicitacao.getJustificativa());
         assertSame(RESPONSAVEL, solicitacao.getAnalisadaPor());
-        HistoricoEncomenda registro = encomenda.getHistorico().getFirst();
-        assertEquals(TipoEventoEncomenda.ALTERACAO_REJEITADA, registro.getOperacao());
+        HistoricoEncomenda registro = eventos(encomenda, TipoEventoEncomenda.ALTERACAO_REJEITADA).getFirst();
+        assertEquals("PENDENTE", registro.getDadosAnteriores().get("status"));
+        assertEquals("REJEITADA", registro.getDadosNovos().get("status"));
         assertEquals("Prazo indisponível", registro.getJustificativa());
         assertSame(RESPONSAVEL, registro.getAutor());
         assertEquals(PRAZO, encomenda.getPrazoPrometido());
@@ -265,15 +322,15 @@ class EncomendaTest {
         assertThrows(RegraNegocioException.class,
                 () -> encomenda.aplicarAlteracao(segunda, ALTERACAO, BigDecimal.ZERO));
         assertEquals(11, item.getQuantidade());
-        assertEquals(1, encomenda.getHistorico().size());
+        assertEquals(1, eventos(encomenda, TipoEventoEncomenda.ALTERACAO_APROVADA).size());
 
         encomenda.conferirMateriais(RESPONSAVEL, ALTERACAO);
         encomenda.confirmarCiencia(1, RESPONSAVEL, ALTERACAO);
-        encomenda.iniciarProducao(ALTERACAO);
+        encomenda.iniciarProducao(RESPONSAVEL, ALTERACAO);
 
         assertEquals(StatusEncomenda.EM_PRODUCAO, encomenda.getStatus());
         assertEquals(StatusSolicitacaoAlteracao.EXPIRADA, segunda.getStatus());
-        assertEquals(TipoEventoEncomenda.ALTERACAO_EXPIRADA, encomenda.getHistorico().getLast().getOperacao());
+        assertEquals(1, eventos(encomenda, TipoEventoEncomenda.ALTERACAO_EXPIRADA).size());
     }
 
     @Test
@@ -286,11 +343,11 @@ class EncomendaTest {
 
         Instant inicioDoDiaSeguinte = Instant.parse("2026-11-25T03:00:00Z");
         assertThrows(RegraNegocioException.class,
-                () -> encomenda.iniciarProducao(inicioDoDiaSeguinte.minusSeconds(1)));
-        assertTrue(encomenda.getHistorico().isEmpty());
-        encomenda.iniciarProducao(inicioDoDiaSeguinte);
+                () -> encomenda.iniciarProducao(RESPONSAVEL, inicioDoDiaSeguinte.minusSeconds(1)));
+        assertTrue(eventos(encomenda, TipoEventoEncomenda.ALTERACAO_EXPIRADA).isEmpty());
+        encomenda.iniciarProducao(RESPONSAVEL, inicioDoDiaSeguinte);
         assertEquals(StatusSolicitacaoAlteracao.EXPIRADA, solicitacao.getStatus());
-        assertEquals(TipoEventoEncomenda.ALTERACAO_EXPIRADA, encomenda.getHistorico().getFirst().getOperacao());
+        assertEquals(1, eventos(encomenda, TipoEventoEncomenda.ALTERACAO_EXPIRADA).size());
     }
 
     @Test
@@ -319,10 +376,14 @@ class EncomendaTest {
         assertEquals(StatusSolicitacaoAlteracao.CANCELADA, solicitacao.getStatus());
         assertTrue(!impedimento.estaAberto());
         assertNull(impedimento.getResolvidoEm());
-        HistoricoEncomenda registro = encomenda.getHistorico().getFirst();
+        HistoricoEncomenda registro = encomenda.getHistorico().getLast();
         assertEquals(TipoEventoEncomenda.CANCELADA, registro.getOperacao());
         assertSame(RESPONSAVEL, registro.getAutor());
         assertEquals(ALTERACAO, registro.getOcorridaEm());
+        assertEquals(Map.of("status", "APROVADA"), registro.getDadosAnteriores());
+        assertEquals(Map.of("status", "CANCELADA"), registro.getDadosNovos());
+        assertNull(registro.getJustificativa());
+        assertEquals("Desistência do cliente", encomenda.getMotivoCancelamento());
     }
 
     @Test
@@ -339,6 +400,10 @@ class EncomendaTest {
         assertTrue(estoque.getMessage().contains("quantidade de entrada"));
         fita.registrarEntrada(new BigDecimal("1.5000"), RESPONSAVEL, ALTERACAO);
         assertEquals(new BigDecimal("1.500"), fita.getQuantidadeFisica());
+    }
+
+    private static List<HistoricoEncomenda> eventos(Encomenda encomenda, TipoEventoEncomenda tipo) {
+        return encomenda.getHistorico().stream().filter(evento -> evento.getOperacao() == tipo).toList();
     }
 
     private Encomenda encomendaAprovada() {

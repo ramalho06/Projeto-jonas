@@ -104,6 +104,8 @@ O [documento de mudanças do MVP](docs/mudancas-mvp.md) descreve o fluxo, as reg
 
 O [documento de gestão de funcionários](docs/gestao-funcionarios.md) descreve o cadastro, a busca, a edição e a desativação de funcionários pelo administrador.
 
+O [documento de auditoria de encomendas](docs/auditoria-encomendas.md) descreve os eventos gravados no histórico, o formato em JSON e a organização da entidade `Encomenda`.
+
 Abra [a tela local do Celebra](http://localhost:8080/) com o Spring Boot em
 execução. O painel é servido pela própria aplicação e chama a API real.
 O navegador mantém o login em um cookie por até uma hora, inclusive ao
