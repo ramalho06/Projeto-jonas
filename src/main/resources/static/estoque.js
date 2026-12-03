@@ -75,16 +75,23 @@ function renderizarMateriaisEstoque() {
 
         botao.addEventListener('click', () => {
             if (materialSelecionadoId === material.id) {
-                materialSelecionadoId = null;
-                versaoExtrato++;
-                elemento('ficha-material').hidden = true;
-                botao.setAttribute('aria-current', 'false');
+                fecharFichaMaterial();
                 return;
             }
 
             abrirMaterialEstoque(material, true).catch((erro) => comunicar(erro.message, true));
         });
         lista.append(botao);
+    }
+}
+
+function fecharFichaMaterial() {
+    materialSelecionadoId = null;
+    versaoExtrato++;
+    elemento('ficha-material').hidden = true;
+
+    for (const botao of elemento('lista-materiais').querySelectorAll('button')) {
+        botao.setAttribute('aria-current', 'false');
     }
 }
 
@@ -200,6 +207,22 @@ aoEnviar('movimentar-material', async (dados, formulario) => {
     });
     formulario.reset();
     await atualizarEstoqueAposSalvar('Movimentação registrada.', 3000);
+});
+
+aoEnviar('excluir-material', async () => {
+    const material = materiaisCadastrados.find((item) => item.id === materialSelecionadoId);
+    if (!material) return;
+
+    const confirmou = await confirmar(
+        'Excluir ' + material.nome + ' do catálogo? Se já houver histórico, o material será arquivado.',
+        'Excluir material',
+        true
+    );
+    if (!confirmou) return;
+
+    await api('/materiais/' + material.id, 'DELETE');
+    if (materialSelecionadoId === material.id) fecharFichaMaterial();
+    await atualizarEstoqueAposSalvar('Material removido do catálogo.');
 });
 
 document.querySelector('[data-pagina="estoque"]').addEventListener('click', () => {

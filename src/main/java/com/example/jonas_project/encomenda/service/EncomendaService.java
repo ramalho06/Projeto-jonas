@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.example.jonas_project.common.exception.ValidacaoDominio.obrigatorio;
@@ -60,7 +61,16 @@ public class EncomendaService {
 
         Cliente cliente = clientes.buscarPorId(obrigatorio(requisicao.clienteId(), "o cliente"));
         Usuario autor = usuarios.buscarAtivo(autorId);
-        List<ItemEncomenda> itens = requisicao.itens().stream().map(this::criarItem).toList();
+        List<Long> idsMateriais = requisicao.itens().stream()
+                .map(item -> obrigatorio(item, "os dados do item"))
+                .map(item -> obrigatorio(item.materialId(), "o material do item"))
+                .distinct()
+                .toList();
+
+        Map<Long, Material> materiaisPorId = materiais.buscarParaVinculo(idsMateriais);
+        List<ItemEncomenda> itens = requisicao.itens().stream()
+                .map(item -> criarItem(item, materiaisPorId.get(item.materialId())))
+                .toList();
         Encomenda encomenda = new Encomenda("ENC-" + UUID.randomUUID(), cliente, autor,
                 obrigatorio(requisicao.canalOrigem(), "o canal de origem"),
                 obrigatorio(requisicao.dataSolicitada(), "a data solicitada"), Instant.now(), itens.getFirst());
@@ -139,10 +149,7 @@ public class EncomendaService {
         return EncomendaMapper.paraResponse(encomenda);
     }
 
-    private ItemEncomenda criarItem(CriarEncomendaRequest.Item dados) {
-        obrigatorio(dados, "os dados do item");
-        Material material = materiais.buscarPorId(obrigatorio(dados.materialId(), "o material do item"));
-
+    private ItemEncomenda criarItem(CriarEncomendaRequest.Item dados, Material material) {
         return new ItemEncomenda(
                 texto(dados.tipoProduto(), "o tipo do produto", 255),
                 dados.quantidade(),

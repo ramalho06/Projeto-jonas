@@ -34,6 +34,9 @@ public class Material {
     @Column(name = "unidade_medida", nullable = false)
     private String unidadeMedida;
 
+    @Column(nullable = false)
+    private boolean arquivado;
+
     @Column(name = "quantidade_fisica", nullable = false, precision = 15, scale = 3)
     private BigDecimal quantidadeFisica = BigDecimal.ZERO.setScale(3);
 
@@ -52,7 +55,22 @@ public class Material {
     }
 
     public void renomear(String novoNome) {
+        exigirAtivo();
         this.nome = texto(novoNome, "o nome do material", 255);
+    }
+
+    public boolean isArquivado() {
+        return arquivado;
+    }
+
+    public void arquivar() {
+        arquivado = true;
+    }
+
+    public void exigirAtivo() {
+        if (arquivado) {
+            throw new RegraNegocioException("Este material está arquivado.");
+        }
     }
 
     public BigDecimal saldoDisponivel() {

@@ -7,6 +7,7 @@ import com.example.jonas_project.material.dto.RenomearMaterialRequest;
 import com.example.jonas_project.material.mapper.MaterialMapper;
 import com.example.jonas_project.material.service.MaterialService;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,5 +48,11 @@ public class MaterialController {
     public MaterialResponse renomear(@PathVariable Long id,
                                      @RequestBody RenomearMaterialRequest requisicao) {
         return MaterialMapper.paraResponse(materiais.renomear(id, requisicao.nome()));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remover(@PathVariable Long id) {
+        materiais.remover(id);
     }
 }

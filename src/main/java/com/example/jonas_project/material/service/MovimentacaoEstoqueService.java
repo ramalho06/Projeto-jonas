@@ -48,6 +48,7 @@ public class MovimentacaoEstoqueService {
 
         Usuario autor = usuarios.buscarAtivo(autorId);
         Material material = materiais.buscarParaAtualizar(materialId);
+        material.exigirAtivo();
         Instant agora = Instant.now();
 
         MovimentacaoEstoque movimento = switch (tipo) {
