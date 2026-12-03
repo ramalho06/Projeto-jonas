@@ -67,9 +67,21 @@ function renderizarMateriaisEstoque() {
         botao.type = 'button';
         botao.dataset.materialId = material.id;
         botao.setAttribute('aria-current', String(material.id === materialSelecionadoId));
-        botao.append(criarElemento('strong', material.nome), criarElemento('small',
-            'Disponível ' + quantidadeEstoque(material.quantidadeDisponivel)));
+        const sufixo = material.quantidadeDisponivel === 1 ? ' disponível' : ' disponíveis';
+        botao.append(
+            criarElemento('strong', material.nome),
+            criarElemento('small', quantidadeEstoque(material.quantidadeDisponivel) + sufixo)
+        );
+
         botao.addEventListener('click', () => {
+            if (materialSelecionadoId === material.id) {
+                materialSelecionadoId = null;
+                versaoExtrato++;
+                elemento('ficha-material').hidden = true;
+                botao.setAttribute('aria-current', 'false');
+                return;
+            }
+
             abrirMaterialEstoque(material, true).catch((erro) => comunicar(erro.message, true));
         });
         lista.append(botao);
