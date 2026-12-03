@@ -60,6 +60,7 @@ async function api(caminho, metodo = 'GET', corpo) {
             : dados?.detail || dados?.message || 'Falha na operação (' + resposta.status + ').';
         const erro = new Error(mensagem);
         erro.status = resposta.status;
+        erro.codigo = dados?.codigo;
         throw erro;
     }
     return dados;
@@ -567,7 +568,25 @@ aoEnviar('aprovar', async (dados) => atualizarEncomenda('aprovacao', 'PATCH', {
 aoEnviar('preparo', async () => atualizarEncomenda('preparo', 'PATCH', {
     alteracoesConsultadas: fichaAtual.numeroAlteracoes
 }, 'Preparo confirmado.'));
-aoEnviar('producao', async () => atualizarEncomenda('producao', 'PATCH', undefined, 'Produção iniciada.'));
+aoEnviar('producao', async () => {
+    const codigo = fichaAtual.codigo;
+
+    try {
+        await atualizarEncomenda('producao', 'PATCH', undefined, 'Produção iniciada.');
+    } catch (erro) {
+        if (erro.codigo !== 'ESTOQUE_INSUFICIENTE') throw erro;
+        if (fichaAtual?.codigo !== codigo) return;
+
+        const confirmou = window.confirm(
+            'Faltam materiais para esta encomenda. Deseja iniciar mesmo assim? '
+            + 'O estoque vai baixar o que estiver disponível e registrar o restante como pendente.'
+        );
+        if (!confirmou) return;
+
+        await atualizarEncomenda('producao?confirmarFalta=true', 'PATCH', undefined,
+            'Produção iniciada. Consulte as pendências de material no estoque.');
+    }
+});
 aoEnviar('pronta', async () => atualizarEncomenda('pronta', 'PATCH', undefined, 'Encomenda pronta.'));
 aoEnviar('entrega', async (dados) => atualizarEncomenda('entrega', 'PATCH', dados, 'Entrega registrada.'));
 aoEnviar('cancelamento', async (dados, formulario) => {

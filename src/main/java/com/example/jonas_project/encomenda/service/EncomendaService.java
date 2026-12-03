@@ -11,10 +11,12 @@ import com.example.jonas_project.encomenda.dto.EncomendaResumoResponse;
 import com.example.jonas_project.encomenda.entity.Encomenda;
 import com.example.jonas_project.encomenda.entity.ItemEncomenda;
 import com.example.jonas_project.encomenda.enums.ModalidadeEntrega;
+import com.example.jonas_project.encomenda.enums.StatusEncomenda;
 import com.example.jonas_project.encomenda.mapper.EncomendaMapper;
 import com.example.jonas_project.encomenda.repository.EncomendaRepository;
 import com.example.jonas_project.material.entity.Material;
 import com.example.jonas_project.material.entity.MaterialNecessario;
+import com.example.jonas_project.material.service.EstoqueEncomendaService;
 import com.example.jonas_project.material.service.MaterialService;
 import com.example.jonas_project.pagamento.service.PagamentoService;
 import com.example.jonas_project.usuario.entity.Usuario;
@@ -37,15 +39,17 @@ public class EncomendaService {
     private final UsuarioRepository usuarios;
     private final PagamentoService pagamentos;
     private final MaterialService materiais;
+    private final EstoqueEncomendaService estoque;
 
     public EncomendaService(EncomendaRepository encomendas, ClienteService clientes,
                             UsuarioRepository usuarios, PagamentoService pagamentos,
-                            MaterialService materiais) {
+                            MaterialService materiais, EstoqueEncomendaService estoque) {
         this.encomendas = encomendas;
         this.clientes = clientes;
         this.usuarios = usuarios;
         this.pagamentos = pagamentos;
         this.materiais = materiais;
+        this.estoque = estoque;
     }
 
     @Transactional
@@ -98,9 +102,13 @@ public class EncomendaService {
     }
 
     @Transactional
-    public EncomendaResponse iniciarProducao(String codigo, Long autorId) {
+    public EncomendaResponse iniciarProducao(String codigo, Long autorId, boolean confirmarFalta) {
         Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
-        encomenda.iniciarProducao(usuarios.buscarAtivo(autorId), Instant.now());
+        Usuario autor = usuarios.buscarAtivo(autorId);
+        Instant agora = Instant.now();
+
+        encomenda.iniciarProducao(autor, agora);
+        estoque.baixarParaProducao(encomenda, autor, agora, confirmarFalta);
         return EncomendaMapper.paraResponse(encomenda);
     }
 
@@ -122,7 +130,12 @@ public class EncomendaService {
     @Transactional
     public EncomendaResponse cancelar(String codigo, String justificativa, Long autorId) {
         Encomenda encomenda = encomendas.buscarParaAtualizar(codigo);
-        encomenda.cancelar(usuarios.buscarAtivo(autorId), justificativa, Instant.now());
+        Usuario autor = usuarios.buscarAtivo(autorId);
+        Instant agora = Instant.now();
+        boolean devolverBaixas = encomenda.getStatus() == StatusEncomenda.EM_PRODUCAO;
+
+        encomenda.cancelar(autor, justificativa, agora);
+        estoque.encerrarNoCancelamento(encomenda, autor, agora, devolverBaixas);
         return EncomendaMapper.paraResponse(encomenda);
     }
 
