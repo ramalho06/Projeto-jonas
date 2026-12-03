@@ -46,8 +46,12 @@ public class Material {
     }
 
     public Material(String nome, String unidadeMedida) {
-        this.nome = texto(nome, "o nome do material");
-        this.unidadeMedida = texto(unidadeMedida, "a unidade de medida");
+        renomear(nome);
+        this.unidadeMedida = texto(unidadeMedida, "a unidade de medida", 255);
+    }
+
+    public void renomear(String novoNome) {
+        this.nome = texto(novoNome, "o nome do material", 255);
     }
 
     public BigDecimal saldoDisponivel() {
